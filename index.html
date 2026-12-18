@@ -1,69 +1,346 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#141428">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#153f37">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>讲道提词器 · 讲章库</title>
-<script>
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js'); }
-</script>
+<title>讲章库</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         background: #111; color: #f5f5f5; min-height: 100vh; min-height: 100dvh;
-         padding: 28px 20px 40px; max-width: 760px; margin: 0 auto; user-select: none; }
-  h1 { font-size: 26px; margin: 8px 0 6px; }
-  .hint { font-size: 14px; opacity: .6; margin: 0 0 24px; line-height: 1.7; }
-  a.card { display: block; text-decoration: none; color: inherit;
-           background: #1d1d1d; border: 1px solid #333; border-radius: 14px;
-           padding: 20px 22px; margin-bottom: 14px; }
-  a.card:active { background: #262626; }
-  .t { font-size: 21px; font-weight: bold; color: #ffd54a; margin-bottom: 8px; line-height: 1.4; }
-  .d { font-size: 14px; opacity: .6; }
-  .foot { margin-top: 30px; font-size: 13px; opacity: .45; line-height: 1.8; }
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+:root {
+  --ink:#142f2a; --pine:#165546; --muted:#526861; --line:#d7e0d9;
+  --paper:#f5f6f1; --gold:#ffda85;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color:var(--ink); background:var(--paper); -webkit-text-size-adjust:100%;
+}
+body,h1,h2,p { margin:0 }
+body { padding-bottom:calc(44px + env(safe-area-inset-bottom)) }
+button,input { color:inherit; font:inherit }
+button {
+  min-height:56px; background:white; border:1px solid var(--line); border-radius:14px;
+  font-weight:600; font-size:18px; line-height:1.4; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:9px 16px;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  transition:transform .13s,background .13s,color .13s,box-shadow .13s;
+}
+button:focus-visible { outline:4px solid #c08424; outline-offset:3px }
+button[aria-pressed="true"] { background:var(--pine); color:#fff; border-color:var(--pine) }
+button:is(:active,.pressed,[aria-busy="true"]) {
+  background:var(--gold)!important; color:#202c24!important; border-color:#ad7927!important;
+  box-shadow:inset 0 0 0 2px #ad7927; transform:scale(.965); transition:none;
+}
+button:is(:active,.pressed,[aria-busy="true"]) :is(.meta,.series,.detail,.progress,.arrow,.number) {
+  color:#192e28; background:transparent;
+}
+.icon { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none }
+.wrap { max-width:1190px; margin:auto; padding-inline:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right)) }
+@media (min-width:1200px) { .wrap { padding-inline:46px } }
+.mast {
+  isolation:isolate; position:relative;
+  background:linear-gradient(112deg,#103a34,#1e5245);
+  padding-top:calc(28px + env(safe-area-inset-top)); padding-bottom:61px;
+}
+.fan { position:absolute; inset:0 0 0 auto; width:min(68%,680px); height:100%; z-index:-1; color:#c0d3b3; opacity:.17 }
+.heading,.actions,.results,.sectionTitle,.search,.meta,.detail,.progress { display:flex; align-items:center }
+.heading,.results { justify-content:space-between; gap:12px }
+.heading { color:white }
+h1 { display:flex; align-items:center; gap:15px; font-size:clamp(32px,4vw,42px); letter-spacing:.035em; line-height:1.3 }
+h1 .icon { width:1.27em; height:1.27em; color:#f3d69e; stroke-width:1.4 }
+h1 span { color:#f8e3b9; font-size:.7em; letter-spacing:0; white-space:nowrap }
+#update { background:#164339; border-color:#83a59b; white-space:nowrap }
+#update.available { border-color:var(--gold); color:var(--gold) }
+.search {
+  position:relative; gap:14px; margin:-36px 0 23px; padding:8px 10px 8px 22px; border-radius:18px;
+  border:1px solid #e0e5dd; background:white; box-shadow:0 5px 18px #092f2510,0 2px 4px #092f2506;
+}
+.search:focus-within { outline:3px solid #78ad99; outline-offset:2px }
+.search>.icon { width:29px; height:29px; color:var(--pine) }
+input { font-size:clamp(19px,2.65vw,23px); background:white; width:100%; min-width:0; height:56px; border:none; padding:0; outline:0 }
+input::placeholder { color:#657971 }
+input::-webkit-search-cancel-button { -webkit-appearance:none }
+#clear { color:var(--pine); background:#eff4ef; border:0; flex:none; border-radius:11px }
+#clear .icon { width:20px }
+#chips { display:flex; gap:10px; flex-wrap:wrap }
+.chip { padding-inline:16px; border-radius:32px; gap:10px }
+.number { display:grid; place-items:center; min-width:27px; padding:1px 6px; border-radius:20px; font-size:16px; background:#e9f0ea; color:#35594f }
+.chip[aria-pressed=true] .number { background:#ffffff2b; color:white }
+.results { margin:26px 0 18px; flex-wrap:wrap }
+.sectionTitle { font-size:22px; gap:9px; font-weight:700 }
+.sectionTitle .icon { color:var(--pine) }
+#count { font-variant-numeric:tabular-nums }
+.actions { gap:4px; background:#e6ebe4; padding:4px; border-radius:16px }
+.actions button { border-radius:12px; padding-inline:18px }
+.actions button[aria-pressed="false"] { background:transparent; border-color:transparent }
+.chip:is(:active,.pressed) .number { background:#ffffff80; color:#192e28 }
+.actions .icon { width:21px }
+.cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.card {
+  text-align:left; gap:20px; min-width:0; padding:23px 20px 23px 24px; border-radius:18px;
+  box-shadow:0 2px 4px #162d2406; position:relative;
+}
+@media (hover:hover) {
+  .card:hover { border-color:#94b7a7; box-shadow:0 5px 16px #10382b0e }
+  button:not(.card):hover { box-shadow:inset 0 0 0 2px #76a18e }
+}
+.cover { width:70px; height:98px; flex:none; filter:drop-shadow(1px 3px 2px #0c2c2c1c) }
+.copy { min-width:0; flex:1 }
+.meta,.detail,.progress { flex-wrap:wrap; column-gap:9px; font-size:16px; color:var(--muted); font-weight:500 }
+.series { color:var(--pine); font-weight:650 }
+.name { display:block; margin:7px 0 9px; font-size:clamp(22px,2.25vw,26px); font-weight:700; line-height:1.4; text-wrap:pretty; overflow-wrap:anywhere }
+.detail .icon,.progress .icon { width:19px; height:19px }
+.progress { margin-top:9px; color:#855716; font-weight:650 }
+.arrow { color:#608379 }
+.busy { display:none }
+.card[aria-busy=true] .busy { display:block; font-weight:700; font-size:18px }
+.card[aria-busy=true] :is(.detail,.progress) { display:none }
+#recent { margin:24px 0 28px }
+#recents { margin-top:14px; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)) }
+#recents .card { padding:16px 20px; background:#e7f0e7; border-color:#cbdccd; gap:8px }
+#recents .cover { display:none }
+#recents .name { font-size:21px }
+#empty { text-align:center; padding:48px 12px; background:white; border:1px solid var(--line); border-radius:18px }
+#empty p { color:var(--muted); font-size:18px; margin:10px 0 22px }
+#reset { background:var(--pine); color:white }
+#toast {
+  position:fixed; z-index:5; bottom:calc(26px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  padding:15px 24px; width:max-content; max-width:92vw; border-radius:14px; box-shadow:0 4px 22px #091c1930;
+  font-size:21px; line-height:1.4; font-weight:650; background:#103b33; color:white; text-align:center; pointer-events:none;
+}
+@media (max-width:970px) {
+  .card { gap:12px; padding:18px 14px }
+  .cover { width:54px; height:78px }
+  .card .arrow { width:18px }
+  .meta,.detail { column-gap:6px }
+  .chip { padding-inline:13px }
+}
+@media (max-width:759px) {
+  .cards { grid-template-columns:minmax(0,1fr) }
+  .card { gap:16px; padding:19px 17px }
+  .cover { width:62px; height:87px }
+  .actions button { padding-inline:12px }
+  h1 { gap:9px }
+}
+@media (max-width:550px) {
+  .mast { padding-top:calc(16px + env(safe-area-inset-top)); padding-bottom:52px }
+  h1 { font-size:26px; gap:7px }
+  .heading { gap:4px }
+  #update { font-size:16px; gap:5px; padding:8px 10px }
+  #update .icon { width:19px }
+  .search { padding:6px 8px 6px 13px; gap:9px; margin-bottom:17px }
+  .search>.icon { width:22px }
+  #clear { width:56px; padding:0 }
+  #clear span { display:none }
+  input { font-size:17px }
+  #chips { gap:8px }
+  .chip { font-size:16px; padding-inline:11px; gap:6px }
+  .number { min-width:23px; font-size:15px }
+  .results { margin:20px 0 15px }
+  .sectionTitle { font-size:20px }
+  .actions { width:100% }
+  .actions button { flex:1; font-size:17px; padding:6px; white-space:nowrap }
+  .actions button:first-child { flex:1.5 }
+  .card { padding:16px 12px; gap:10px }
+  .cover { width:48px; height:70px }
+  .meta,.detail,.progress { font-size:15px }
+  .name { font-size:21px }
+}
+@media (max-width:370px) { h1 .icon,#update .icon,.cover { display:none } }
+@media (prefers-reduced-motion:reduce) { button { transition:none } }
 </style>
+<script src="./catalog.js"></script>
 </head>
 <body>
-  <h1>📚 讲章库</h1>
-  <p class="hint">点一篇讲章进入提词器。讲道时用空格/方向键或屏幕按钮翻页，蓝牙键盘、翻页器也能用。</p>
-<a class="card" href="christmas2026.html">
-  <div class="t">看见基督以后</div>
-  <div class="d">2026-12-20 · 圣诞主日 · 西面和亚拿 · 25 页</div>
-</a>
-  <a class="card" href="sermon-teleprompter.html?s=cor14">
-    <div class="t">哥林多前书第十四章</div>
-    <div class="d">2026-11-18 · 小组查经 · 问题引导版（重做版）· 63 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=hs5">
-    <div class="t">认识圣灵（五）：圣灵的工作（续二）</div>
-    <div class="d">2026-11-01 · 认识圣灵系列 · 63 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=hs4">
-    <div class="t">认识圣灵（四）：圣灵的工作（续）</div>
-    <div class="d">2026-10-18 · 认识圣灵系列 · 62 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=shengling-work">
-    <div class="t">圣灵的工作</div>
-    <div class="d">讲章7 · 2026-10-12 · 36 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=judges10">
-    <div class="t">士师记第十课：亚比米勒</div>
-    <div class="d">生命树查经班 · 讲稿 · 21 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=judges11">
-    <div class="t">士师记第十一课：小士师与以色列民的叛逆</div>
-    <div class="d">生命树查经班 · 讲稿 · 22 页</div>
-  </a>
-  <a class="card" href="sermon-teleprompter.html?s=judges12">
-    <div class="t">士师记第十二课：大能勇士耶弗他</div>
-    <div class="d">生命树查经班 · 讲稿 · 21 页</div>
-  </a>
-  <p class="foot">新讲章写好后发给助手，排好版添进这个库，不覆盖旧篇。提词器里点「📚目录」可以随时回到这一页换讲章。</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4.5V20c3-.5 7-.5 10 1 3-1.5 7-1.5 10-1V4.5C19 4 15 4 12 6Zm0 0v15"/></symbol>
+    <symbol id="spine" viewBox="0 0 70 98">
+      <path fill="currentColor" d="M8 1h56q4 0 4 4v89q0 3-4 3H8q-7 0-7-7V9q0-8 7-8"/>
+      <path fill="#091c25" opacity=".2" d="M2 89V8Q2 2 9 2v85Z"/>
+      <path stroke="#fff" opacity=".18" d="M10 2v84"/>
+      <path d="M9 87h56v7H9q-5 0-5-3.5T9 87" fill="#eee4ce"/>
+      <path stroke="#ae9872" opacity=".65" d="M9 90h55m-52 2h52"/>
+      <path stroke="#ffe2a3" stroke-width="1.4" d="M2 16h6m-6 4h6M2 70h6m-6 4h6m23-1h16"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 70 98">
+      <path d="m39 14 2 13 10 2-10 2-2 15-2-15-10-2 10-2Zm-9 6 3 3m12 12 3 3m0-18-3 3M30 38l3-3M16 56q11-11 24 1t21-1M18 62q10 5 22-6t21-6"/>
+    </symbol>
+    <symbol id="quill" viewBox="0 0 70 98">
+      <path d="M25 58Q23 31 55 19q3 9-2 18l-9 5 6 1q-5 12-23 15m-6 8q11-22 28-38M30 51l1-10m5 2 9-6"/>
+    </symbol>
+    <symbol id="dove" viewBox="0 0 70 98">
+      <path d="M16 45q13-1 22-11L52 20q4 12-10 24 8 1 16-5-2 10-13 13-8 4-15 14l2-12q-6-2-10-7Zm14-4-7-16q9 3 13 10m3 7q11-9 12-16m-18 20q-2 5-7 6"/>
+      <circle cx="24" cy="44" r=".9"/>
+    </symbol>
+    <symbol id="tree" viewBox="0 0 70 98">
+      <path d="M18 62q21-7 42 0m-21-3V31m-1 27Q37 44 24 39m16 14q1-9 14-15M18 42c-4-9 2-16 10-15 2-13 21-13 22 1 12-3 16 12 7 16m-26-9 8 7 7-9M28 49l7 2m6-2 8-2"/>
+    </symbol>
+  </defs>
+</svg>
+<header class="mast">
+  <svg class="fan" viewBox="0 0 720 180" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+    <path d="M0 180Q260 170 380-10M20 180Q270 175 408-10M45 180Q304 170 440-10M72 180Q340 162 476-10M108 180Q380 151 518-10M157 180Q410 145 565-10M204 180Q460 144 622-10M255 180Q515 138 690-10M301 180Q560 134 768-10M360 180Q610 124 795 12M410 180Q665 117 817 38M460 180Q661 131 832 76"/>
+  </svg>
+  <div class="wrap heading">
+    <h1><svg class="icon" aria-hidden="true"><use href="#book"/></svg>讲章库 <span id="total"></span></h1>
+    <button id="update">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+      <span id="updateLabel">检查更新</span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input id="query" type="search" aria-label="按标题、日期、经文、系列或关键词搜索" placeholder="搜索标题、日期、经文、系列或关键词" autocomplete="off" enterkeyhint="search">
+    <button id="clear" aria-label="清除搜索">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>清除</span>
+    </button>
+  </div>
+  <div id="chips" role="group" aria-label="按系列筛选"></div>
+  <section id="recent" hidden>
+    <h2 class="sectionTitle">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg>
+      最近打开
+    </h2>
+    <div id="recents" class="cards"></div>
+  </section>
+  <section aria-labelledby="count">
+    <div class="results">
+      <h2 class="sectionTitle">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l6 14M3 8h2m3 8h2"/></svg>
+        <span id="count" role="status" aria-live="polite"></span>
+      </h2>
+      <div class="actions" role="group" aria-label="排序">
+        <button data-order="date" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v17m-4-4 4 4 4-4M11 5h11m-11 5h8m-5 5h3"/></svg>最近日期</button>
+        <button data-order="title" aria-pressed="false">标题</button>
+        <button data-order="series" aria-pressed="false">系列</button>
+      </div>
+    </div>
+    <div class="cards" id="list"></div>
+    <div id="empty" hidden>
+      <h2>没有找到符合条件的讲章</h2>
+      <p>可以换个关键词，或清除搜索和系列筛选。</p>
+      <button id="reset">清除全部条件</button>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<template id="card">
+  <button class="card">
+    <svg class="cover" viewBox="0 0 70 98" aria-hidden="true">
+      <use href="#spine"/>
+      <use class="drawing" fill="none" stroke="#ffe5ab" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    </svg>
+    <span class="copy">
+      <span class="meta"><span class="series"></span>·<span class="date"></span></span>
+      <span class="name"></span>
+      <span class="detail"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span class="scripture"></span>·<span class="pages"></span></span>
+      <span class="progress" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg><span></span></span>
+      <span class="busy">正在打开…</span>
+    </span>
+    <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  </button>
+</template>
+<noscript>请启用 JavaScript 查看讲章库。</noscript>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ui = setupControls();
+const query = $('query');
+const total = Library.items.length;
+const covers = new Map([
+  ['圣诞主日', ['#195649','star']], ['小组查经', ['#425d7e','quill']],
+  ['认识圣灵系列', ['#53726e','dove']], ['讲章7', ['#965739','dove']],
+  ['生命树查经班', ['#666b40','tree']]
+]);
+let order = 'date', series = '';
+$('total').textContent = '· 共 ' + total + ' 篇';
+
+function card(item) {
+  const button = $('card').content.firstElementChild.cloneNode(true);
+  const get = selector => button.querySelector(selector);
+  const [color, drawing] = covers.get(item.series) || ['#566880','quill'];
+  get('.cover').style.color = color;
+  get('.drawing').setAttribute('href', '#' + drawing);
+  get('.series').textContent = item.series;
+  get('.date').textContent = item.date || '无日期';
+  get('.name').textContent = item.title;
+  get('.scripture').textContent = item.scripture;
+  get('.pages').textContent = item.pages + ' 页';
+  const { page } = Library.progress(item.id);
+  if (Number.isInteger(page) && page > 0) {
+    get('.progress').hidden = false;
+    get('.progress span').textContent = '上次读到第' + Math.min(page, item.pages) + '页';
+  }
+  button.addEventListener('click', () => {
+    ui.navigate('./reader.html?s=' + encodeURIComponent(item.id), '正在打开…', button);
+  });
+  return button;
+}
+
+function render() {
+  const filtering = Boolean(query.value.trim() || series);
+  const results = Library.search(query.value, series, order);
+  const recent = filtering ? [] : Library.recent();
+  $('recent').hidden = recent.length === 0;
+  $('recents').replaceChildren(...recent.map(card));
+  $('count').textContent = (filtering ? '找到 ' : '显示 ') + results.length + ' / 共 ' + total + ' 篇';
+  $('empty').hidden = results.length !== 0;
+  $('list').replaceChildren(...results.map(card));
+  document.querySelectorAll('[data-order]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.order === order));
+  });
+  document.querySelectorAll('[data-series]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.series === series));
+  });
+}
+
+const counts = new Map([['', total]]);
+for (const item of Library.items) counts.set(item.series, (counts.get(item.series) || 0) + 1);
+for (const [name, count] of counts) {
+  const button = document.createElement('button');
+  button.className = 'chip';
+  button.dataset.series = name;
+  const number = document.createElement('span');
+  number.className = 'number';
+  number.textContent = count;
+  button.append(name || '全部', number);
+  button.addEventListener('click', () => {
+    series = name;
+    render();
+    ui.toast('已选' + (name || '全部系列') + ' · ' + $('count').textContent);
+  });
+  $('chips').append(button);
+}
+document.querySelectorAll('[data-order]').forEach(button => {
+  button.addEventListener('click', () => {
+    order = button.dataset.order;
+    render();
+    ui.toast('已按' + button.textContent.trim() + '排序');
+  });
+});
+query.addEventListener('input', render);
+query.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) query.blur();
+});
+$('clear').addEventListener('click', () => {
+  query.value = '';
+  render();
+  ui.toast('已清除搜索 · ' + $('count').textContent);
+  query.focus();
+});
+$('reset').addEventListener('click', () => {
+  query.value = series = '';
+  render();
+  ui.toast('已清除全部条件 · 共 ' + total + ' 篇');
+  query.focus();
+});
+window.addEventListener('pageshow', event => { if (event.persisted) render(); });
+window.addEventListener('storage', render);
+render();
+</script>
 </body>
 </html>

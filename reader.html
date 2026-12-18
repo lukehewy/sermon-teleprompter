@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101c1b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>讲章提词器</title>
+<style>
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+:root {
+  color-scheme:dark;
+  --bg:#101918; --panel:#172522; --text:#f6f2e9; --quiet:#c4d6ce;
+  --surface:#233631; --border:#456259; --accent:#9ee0be; --accentInk:#10352c;
+  --off:#27322f; --offText:#a2aea8; --offBorder:#3f4a46; --gold:#ffdb8a;
+  --verse:#bce5d3; --mark:#ffe093; --shade:#ffce6d25; --hard:#a9d5fc;
+  --gutter:max(2.4vw,env(safe-area-inset-left),env(safe-area-inset-right),12px);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%; color:var(--text); background:var(--bg);
+}
+:root[data-theme=light] {
+  color-scheme:light;
+  --bg:#fffdf6; --panel:#f4f5ed; --text:#192924; --quiet:#466059;
+  --surface:white; --border:#acbfb8; --accent:#175948; --accentInk:#fff;
+  --off:#e1e5df; --offText:#5d6963; --offBorder:#ced6ce;
+  --verse:#185a49; --mark:#54350a; --shade:#ffe5a0; --hard:#215d91;
+}
+body { margin:0; height:100vh; height:100dvh; overflow:hidden; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto }
+button {
+  font:inherit; font-size:19px; font-weight:650; line-height:1.35; min-height:56px; min-width:56px;
+  display:inline-flex; justify-content:center; align-items:center; gap:8px; padding:10px 16px;
+  background:var(--surface); border:1px solid var(--border); border-radius:13px; color:var(--text);
+  cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  transition:transform .12s,color .12s,background .12s;
+}
+button:focus-visible,main:focus-visible { outline:3px solid #ce9830; outline-offset:-3px }
+button[aria-pressed="true"],.primary { background:var(--accent); color:var(--accentInk); border-color:var(--accent) }
+button[aria-disabled="true"] { background:var(--off); color:var(--offText); border-color:var(--offBorder); cursor:default }
+button:is(:active,.pressed,[aria-busy="true"]) {
+  transform:scale(.955); background:var(--gold)!important; color:#172520!important;
+  border-color:#e5a636; box-shadow:inset 0 0 0 2px #af7620; transition:none;
+}
+.icon { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; flex:none }
+header,footer { background:var(--panel) }
+header { z-index:3; position:relative }
+.top { display:flex; align-items:center; gap:clamp(12px,2vw,30px); padding:calc(12px + env(safe-area-inset-top)) var(--gutter) 12px }
+h1 { margin:0; font-size:clamp(21px,2.3vw,28px); line-height:1.35; overflow-wrap:anywhere; flex:1; min-width:0 }
+#counter { font-size:clamp(18px,2vw,23px); font-variant-numeric:tabular-nums; color:var(--accent); white-space:nowrap; font-weight:650 }
+header:has(#update.available) #settings::after { content:""; width:9px; height:9px; background:#ecaa36; border-radius:50% }
+#track { height:6px; background:var(--border) }
+#progress { width:0; height:100%; background:var(--accent); border-radius:0 6px 6px 0; transition:width .18s }
+#panel {
+  position:absolute; top:100%; right:var(--gutter); width:min(580px,100% - 2 * var(--gutter));
+  padding:16px; background:var(--panel); border-radius:0 0 20px 20px; box-shadow:0 15px 40px #0004;
+  border:1px solid var(--border); border-top:none; max-height:70vh; max-height:70dvh; overflow:auto;
+  overscroll-behavior:contain;
+}
+.config,.typeSize { display:grid; gap:12px }
+.config { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.typeSize { grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:12px; font-size:20px; text-align:center }
+.typeSize button,.font { font-size:24px }
+#update.available { border:2px solid #d89732 }
+#shade { position:fixed; inset:0; background:#060d0b66; z-index:2 }
+main { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y pinch-zoom; scrollbar-color:var(--border) transparent }
+article {
+  --size:36px; margin:auto; padding:clamp(22px,4vh,48px) max(5.5vw,var(--gutter)) clamp(32px,6vh,70px);
+  max-width:calc(1120px + 11vw); font-size:var(--size); line-height:1.68; overflow-wrap:anywhere;
+}
+p { margin:0; white-space:pre-wrap }
+p+p { margin-top:.76em; text-indent:2em }
+p.opening { font-weight:700; line-height:1.5; color:var(--accent) }
+p.verse { color:var(--verse); text-indent:0; padding-left:.68em; border-left:4px solid var(--accent) }
+mark { background:var(--shade); color:var(--mark); border-radius:.11em; font-weight:700 }
+.difficult { color:var(--hard); text-decoration:underline dotted; text-underline-offset:.16em }
+#notice { max-width:680px; padding:40px var(--gutter); margin:0 auto; text-align:center; font-size:23px }
+#notice p { line-height:1.65 }
+#retry { margin-top:22px }
+#status { position:relative; min-height:40px; color:var(--quiet); font-size:17px; line-height:40px; text-align:center }
+#toast {
+  position:absolute; bottom:0; left:0; min-height:100%; width:100%; padding:6px var(--gutter); z-index:5;
+  background:var(--gold); color:#182623; font-size:20px; line-height:1.4; font-weight:650; pointer-events:none;
+}
+footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(12px + env(safe-area-inset-bottom)) }
+.nav,.rolling { display:flex; justify-content:center; gap:12px; max-width:1200px; margin:auto }
+.nav button { min-height:70px; font-size:23px; white-space:nowrap }
+.nav .turn { flex:1; min-width:max-content; font-size:clamp(24px,2.6vw,30px) }
+.nav .font { min-width:70px }
+#auto { min-width:158px }
+.rolling { padding-bottom:12px; align-items:center }
+.rolling button { flex:1; max-width:200px }
+#pace { font-size:19px; color:var(--quiet); text-align:center; min-width:100px; font-variant-numeric:tabular-nums }
+@media (max-width:830px) {
+  .nav,.rolling { gap:8px }
+  .nav button { padding:9px 11px; font-size:21px }
+  .nav .font { min-width:60px }
+  #auto { min-width:132px }
+  .top button { padding-inline:12px; gap:5px }
+}
+@media (max-width:700px) {
+  .nav .font { display:none }
+  .nav button,.nav .turn { font-size:20px; min-height:60px }
+  #auto { min-width:0 }
+  .top { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 10px; padding-block:calc(8px + env(safe-area-inset-top)) 8px; text-align:center }
+  .top button { grid-row:1/3; font-size:17px }
+  #settings { grid-column:3 }
+  #back { grid-column:1 }
+  h1 { font-size:19px }
+  #counter { font-size:17px; grid-column:2 }
+  .rolling button { padding:8px; font-size:17px }
+  #pace { min-width:76px; font-size:17px }
+  footer { padding-block:8px calc(8px + env(safe-area-inset-bottom)) }
+}
+@media (max-width:520px) {
+  .nav button,.nav .turn { font-size:17px; padding:6px 4px }
+  .nav .icon,.top .icon { display:none }
+  .top button { padding-inline:8px }
+  #auto { padding-inline:8px }
+  #panel { padding:10px }
+  .config,.typeSize { gap:8px }
+  .config button { font-size:17px; padding:9px 4px }
+  #status { font-size:14px }
+  #toast { font-size:18px }
+}
+@media (max-height:500px) {
+  .top { padding-block:calc(4px + env(safe-area-inset-top)) 4px }
+  footer { padding-block:4px calc(4px + env(safe-area-inset-bottom)) }
+  .rolling { padding-bottom:5px }
+  .nav button { min-height:56px }
+  #panel { max-height:60vh }
+  #status { min-height:0; line-height:0 }
+  #hint { display:none }
+  #toast { min-height:0; padding-block:4px; font-size:17px }
+}
+@media (prefers-reduced-motion:reduce) { button,#progress { transition:none } }
+</style>
+<script src="./catalog.js"></script>
+</head>
+<body>
+<header id="header">
+  <div class="top">
+    <button id="back">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></svg>
+      目录
+    </button>
+    <h1 id="title">讲章提词器</h1>
+    <span id="counter" aria-live="polite"></span>
+    <button id="settings" aria-expanded="false" aria-controls="panel" aria-pressed="false">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h3m4 0h11"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></svg>
+      <span id="settingsText">设置</span>
+    </button>
+  </div>
+  <div id="track" role="progressbar" aria-label="讲章进度" aria-valuemin="0" aria-valuenow="0" aria-valuemax="100"><div id="progress"></div></div>
+  <section id="panel" aria-label="阅读设置" hidden>
+    <div class="typeSize">
+      <button id="smaller" aria-label="缩小字号">A−</button>
+      <span id="size">字号 36</span>
+      <button id="larger" aria-label="放大字号">A+</button>
+    </div>
+    <div class="config">
+      <button id="fit" aria-pressed="false">自动适配：关</button>
+      <button id="theme" aria-pressed="true">主题：深色</button>
+      <button id="speed">速度：3 档</button>
+      <button id="fullscreen" aria-pressed="false">全屏：关</button>
+      <button id="start">从头开始</button>
+      <button id="update"><span id="updateLabel">检查更新</span></button>
+    </div>
+  </section>
+</header>
+<div id="shade" hidden></div>
+<main id="viewport" aria-label="讲章正文" tabindex="0">
+  <div id="notice" role="status">
+    <p id="message">正在载入讲章…</p>
+    <button id="retry" hidden>重新加载</button>
+  </div>
+  <article id="page"></article>
+</main>
+<div id="status">
+  <span id="hint" hidden>上下滑动阅读 · 轻点正文左右两侧翻页</span>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</div>
+<footer id="footer" hidden>
+  <div class="rolling" id="rolling" hidden>
+    <button id="slower">减速</button>
+    <span id="pace"></span>
+    <button id="faster">加速</button>
+    <button id="pause" aria-pressed="false">暂停</button>
+  </div>
+  <nav class="nav" aria-label="翻页">
+    <button class="turn" id="prev" aria-disabled="true">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      <span id="prevLabel">已是第一页</span>
+    </button>
+    <button class="font" id="minus" aria-label="缩小字号">A−</button>
+    <button class="font" id="plus" aria-label="放大字号">A+</button>
+    <button id="auto" aria-pressed="false">滚动：关</button>
+    <button class="turn primary" id="next" aria-disabled="true">
+      <span id="nextLabel">下一页</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+  </nav>
+</footer>
+<noscript>请启用 JavaScript 阅读讲章。</noscript>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ui = setupControls();
+const viewport = $('viewport');
+const article = $('page');
+const id = new URLSearchParams(location.search).get('s');
+const meta = Library.items.find(item => item.id === id);
+const saved = meta ? Library.progress(id) : {};
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const integer = (n, fallback) => Number.isInteger(n) ? n : fallback;
+const prefs = {
+  page: integer(saved.page, 1),
+  font: clamp(integer(saved.font, 36), 24, 64),
+  theme: saved.theme === 'light' ? 'light' : 'dark',
+  speed: clamp(integer(saved.speed, 3), 1, 5),
+  fit: saved.fit === true
+};
+let pages = [], shownSize = prefs.font, warned = false;
+let auto = false, paused = false, frame = 0;
+let scrollYTarget = 0, lastTime = 0, dwell = 0;
+
+function remember() {
+  if (!pages.length || ui.leaving) return;
+  if (!Library.save(id, prefs) && !warned) {
+    warned = true;
+    setTimeout(() => ui.toast('设备未允许保存进度，本次仍可阅读', 3500), 550);
+  }
+}
+function toggle(name, active, text) {
+  $(name).setAttribute('aria-pressed', String(active));
+  $(name).textContent = text;
+}
+function applyTheme() {
+  const dark = prefs.theme === 'dark';
+  document.documentElement.dataset.theme = prefs.theme;
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#101c1b' : '#f4f5ed';
+  toggle('theme', dark, '主题：' + (dark ? '深色' : '浅色'));
+}
+
+// 仅拆解完整标记。其余字符（含换行、未配对符号和 HTML 字符）全部按文本显示。
+function paragraph(text, first) {
+  const p = document.createElement('p');
+  if (first && text.startsWith('《')) p.className = 'opening';
+  const pattern = /⟦([^⟦⟧]+)⟧|⟪([^⟪⟫]+)⟫/gu;
+  let start = 0;
+  for (const match of text.matchAll(pattern)) {
+    const emphasis = match[1] !== undefined;
+    const span = document.createElement(emphasis ? 'mark' : 'span');
+    if (!emphasis) span.className = 'difficult';
+    span.textContent = match[1] ?? match[2];
+    p.append(text.slice(start, match.index), span);
+    start = match.index + match[0].length;
+  }
+  p.append(text.slice(start));
+  if (/^(?:[“「『].+[”」』]$|(?:经文|读经)[：:]|[【（(]?[\u3400-\u9fff]{1,9}\s*\d{1,3}[：:]\d+|\d{1,3}[.、\s])/u.test(p.textContent.trim())) {
+    p.classList.add('verse');
+  }
+  return p;
+}
+
+function resetMotion() {
+  scrollYTarget = viewport.scrollTop;
+  lastTime = dwell = 0;
+}
+function applySize(fromTop = false) {
+  const ratio = fromTop ? 0 : viewport.scrollTop / Math.max(1, viewport.scrollHeight - viewport.clientHeight);
+  shownSize = prefs.font;
+  if (prefs.fit && pages.length && viewport.clientHeight) {
+    // 在不低于 24px 的前提下找整页可见的最大字号。过长的页保留纵向滚动。
+    let low = 24, high = 64;
+    while (low < high) {
+      const test = Math.ceil((low + high) / 2);
+      article.style.setProperty('--size', test + 'px');
+      if (article.offsetHeight <= viewport.clientHeight) low = test;
+      else high = test - 1;
+    }
+    shownSize = low;
+  }
+  article.style.setProperty('--size', shownSize + 'px');
+  $('size').textContent = '字号 ' + shownSize;
+  toggle('fit', prefs.fit, '自动适配：' + (prefs.fit ? '开' : '关'));
+  viewport.scrollTop = ratio * Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+  resetMotion();
+}
+function changeFont(delta) {
+  const target = shownSize + delta;
+  prefs.font = clamp(target, 24, 64);
+  prefs.fit = false;
+  applySize();
+  remember();
+  ui.toast('字号 ' + shownSize + (target !== shownSize ? ' · 已到限制' : ''));
+}
+for (const name of ['minus', 'smaller']) $(name).onclick = () => changeFont(-2);
+for (const name of ['plus', 'larger']) $(name).onclick = () => changeFont(2);
+$('fit').onclick = () => {
+  prefs.fit = !prefs.fit;
+  applySize();
+  remember();
+  const overflow = viewport.scrollHeight > viewport.clientHeight + 1;
+  ui.toast($('fit').textContent + ' · 字号 ' + shownSize + (prefs.fit && overflow ? ' · 本页可上下滑动' : ''));
+};
+$('theme').onclick = () => {
+  prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  remember();
+  ui.toast($('theme').textContent);
+};
+
+function showPage(number) {
+  prefs.page = number;
+  const current = pages[number - 1];
+  article.replaceChildren(...current.body.map((text, i) => paragraph(text, number === 1 && i === 0)));
+  $('counter').textContent = '第 ' + number + ' / 共 ' + pages.length + ' 页';
+  $('progress').style.width = (100 * number / pages.length) + '%';
+  $('track').setAttribute('aria-valuemax', pages.length);
+  $('track').setAttribute('aria-valuenow', number);
+  $('prevLabel').textContent = number === 1 ? '已是第一页' : '上一页';
+  $('nextLabel').textContent = number === pages.length ? '已是最后一页' : '下一页';
+  // 使用 aria-disabled，让首末页的触摸和按键仍能得到原因提示。
+  $('prev').setAttribute('aria-disabled', String(number === 1));
+  $('next').setAttribute('aria-disabled', String(number === pages.length));
+  applySize(true);
+  remember();
+}
+function turn(direction, automatic = false) {
+  if (!pages.length || ui.leaving) return;
+  const next = prefs.page + direction;
+  const name = direction > 0 ? 'next' : 'prev';
+  if (!automatic) ui.press($(name));
+  if (next < 1 || next > pages.length) {
+    ui.toast($(name + 'Label').textContent + ' · ' + $('counter').textContent);
+    return;
+  }
+  showPage(next);
+  const action = automatic ? '自动翻页' : '已按：' + (direction > 0 ? '下一页' : '上一页');
+  ui.toast(action + ' · 第 ' + next + '/' + pages.length + ' 页', 1500);
+}
+$('prev').onclick = () => turn(-1);
+$('next').onclick = () => turn(1);
+$('start').onclick = () => {
+  if (!pages.length) return ui.toast('讲章尚未载入');
+  setPanel(false);
+  setAuto(false);
+  showPage(1);
+  ui.toast('已从头开始 · 第 1/' + pages.length + ' 页');
+};
+
+const rates = [14, 22, 32, 44, 58]; // 每秒移动的 CSS 像素数
+function showSpeed() {
+  $('pace').textContent = prefs.speed + ' / ' + rates.length + ' 档';
+  $('speed').textContent = '速度：' + prefs.speed + ' 档';
+}
+function changeSpeed(target) {
+  prefs.speed = clamp(target, 1, rates.length);
+  showSpeed();
+  remember();
+  ui.toast('滚动速度 ' + prefs.speed + ' 档' + (prefs.speed !== target ? ' · 已到限制' : ''));
+}
+$('slower').onclick = () => changeSpeed(prefs.speed - 1);
+$('faster').onclick = () => changeSpeed(prefs.speed + 1);
+$('speed').onclick = () => changeSpeed(prefs.speed % rates.length + 1);
+
+function scrollFrame(time) {
+  if (!auto || paused || ui.leaving) return;
+  const seconds = lastTime ? Math.min(.1, (time - lastTime) / 1000) : 0;
+  lastTime = time;
+  const distance = seconds * rates[prefs.speed - 1];
+  const bottom = viewport.scrollHeight - viewport.clientHeight;
+  if (scrollYTarget < bottom - .5) {
+    // 保留像素小数，避免低速档在高刷新率屏幕上原地不动。
+    scrollYTarget = Math.min(bottom, scrollYTarget + distance);
+    viewport.scrollTop = scrollYTarget;
+  } else {
+    // 留出末屏朗读时间。整页已适配时按实际字数停留，避免连续跳过短页。
+    dwell += distance;
+    const hold = bottom <= 1
+      ? Math.max(100, article.textContent.length * 8)
+      : Math.max(100, viewport.clientHeight * .88);
+    if (dwell >= hold) {
+      if (prefs.page === pages.length) {
+        setAuto(false);
+        ui.toast('已读完最后一页 · 滚动已关闭');
+        return;
+      }
+      turn(1, true);
+    }
+  }
+  frame = requestAnimationFrame(scrollFrame);
+}
+function setPaused(value) {
+  paused = value;
+  toggle('pause', paused, paused ? '继续' : '暂停');
+  $('hint').textContent = !auto ? '上下滑动阅读 · 轻点正文左右两侧翻页' :
+    paused ? '已暂停 · 轻点正文中间继续' : '自动滚动中 · 轻点正文中间暂停';
+  cancelAnimationFrame(frame);
+  if (auto && !paused) {
+    scrollYTarget = viewport.scrollTop;
+    lastTime = 0;
+    frame = requestAnimationFrame(scrollFrame);
+  }
+}
+function setAuto(value) {
+  auto = value;
+  toggle('auto', auto, '滚动：' + (auto ? '开' : '关'));
+  $('rolling').hidden = !auto;
+  applySize();
+  setPaused(false);
+}
+function pauseForReading() {
+  if (auto && !paused) {
+    setPaused(true);
+    ui.toast('滚动已暂停，点「继续」恢复');
+  }
+}
+$('auto').onclick = () => {
+  setAuto(!auto);
+  ui.toast(auto ? '滚动：开 · 速度 ' + prefs.speed + ' 档' : '滚动：关');
+};
+$('pause').onclick = () => {
+  setPaused(!paused);
+  ui.toast(paused ? '已暂停滚动' : '已继续滚动');
+};
+viewport.addEventListener('wheel', pauseForReading, { passive:true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseForReading(); });
+window.addEventListener('pagehide', () => { if (auto) setPaused(true); });
+
+function setPanel(open) {
+  $('panel').hidden = $('shade').hidden = !open;
+  $('settings').setAttribute('aria-pressed', String(open));
+  $('settings').setAttribute('aria-expanded', String(open));
+  $('settingsText').textContent = open ? '收起' : '设置';
+  $('footer').inert = viewport.inert = open;
+  if (open) pauseForReading();
+}
+$('settings').onclick = () => {
+  setPanel($('panel').hidden);
+  ui.toast($('panel').hidden ? '已收起设置' : '已打开阅读设置 · 字号 ' + shownSize);
+};
+$('shade').onclick = () => {
+  setPanel(false);
+  ui.toast('已收起设置');
+};
+$('back').onclick = () => {
+  if (auto) setPaused(true);
+  ui.navigate('./index.html', '正在回目录…', $('back'));
+};
+$('retry').onclick = () => ui.navigate(location.href, '正在重新加载…', $('retry'));
+
+const inFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+function syncFullscreen() {
+  const active = inFullscreen();
+  toggle('fullscreen', active, '全屏：' + (active ? '开' : '关'));
+  ui.toast(active ? '已进入全屏' : '已退出全屏');
+}
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
+$('fullscreen').onclick = async () => {
+  const active = inFullscreen();
+  const target = active ? document : document.documentElement;
+  const action = active ? (target.exitFullscreen || target.webkitExitFullscreen)
+                        : (target.requestFullscreen || target.webkitRequestFullscreen);
+  if (!action) return ui.toast('此浏览器不支持全屏，可尝试从主屏幕打开');
+  ui.toast(active ? '正在退出全屏…' : '正在进入全屏…');
+  try {
+    await action.call(target);
+    if (inFullscreen() !== active) syncFullscreen();
+  } catch {
+    ui.toast('未能切换全屏，请检查浏览器权限');
+  }
+};
+
+// 对接常见键盘和只报告 keyCode 的蓝牙翻页器。长按只翻一页。
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || ui.leaving) return;
+  if (!$('panel').hidden) {
+    if (event.key === 'Escape') {
+      setPanel(false);
+      $('settings').focus();
+      ui.toast('已收起设置');
+    }
+    return;
+  }
+  if (!pages.length) return;
+  const code = event.keyCode || event.which;
+  const space = event.key === ' ' || event.code === 'Space' || event.key === 'Spacebar' || code === 32;
+  const enter = event.key === 'Enter' || code === 13;
+  if ((enter || space) && event.target.closest?.('button')) return;
+  let direction = 0;
+  if (['ArrowLeft','ArrowUp','PageUp'].includes(event.key) || [33,37,38].includes(code)) direction = -1;
+  if (space || enter || ['ArrowRight','ArrowDown','PageDown'].includes(event.key) || [34,39,40].includes(code)) direction = 1;
+  if (!direction) return;
+  event.preventDefault();
+  if (!event.repeat) turn(direction);
+});
+// 点击过按钮后仍可用空格翻页，键盘 Tab 聚焦的按钮保留原生空格操作。
+document.addEventListener('click', event => {
+  if (event.detail > 0) event.target.closest('button')?.blur();
+});
+
+let touch;
+viewport.addEventListener('pointerdown', event => {
+  touch = event.isPrimary && event.button === 0
+    ? { x:event.clientX, y:event.clientY, time:event.timeStamp, top:viewport.scrollTop } : null;
+});
+viewport.addEventListener('pointercancel', () => {
+  touch = null;
+  pauseForReading();
+});
+viewport.addEventListener('pointerup', event => {
+  const start = touch;
+  touch = null;
+  if (!start || !event.isPrimary || !pages.length || window.getSelection()?.toString()) return;
+  if (event.timeStamp - start.time > 500 || Math.abs(start.top - viewport.scrollTop) > 12 ||
+      Math.hypot(start.x - event.clientX, start.y - event.clientY) > 12) return;
+  const fraction = event.clientX / viewport.clientWidth;
+  if (fraction < .35) turn(-1);
+  else if (fraction > .65) turn(1);
+  else if (auto) $('pause').click();
+});
+
+function resized() {
+  if (pages.length) applySize();
+}
+if ('ResizeObserver' in window) new ResizeObserver(resized).observe(viewport);
+else window.addEventListener('resize', resized);
+
+function fail(message, retry) {
+  $('message').textContent = message;
+  $('retry').hidden = !retry;
+  $('notice').hidden = false;
+  $('footer').hidden = true;
+  ui.toast('未能打开讲章');
+}
+function loaded() {
+  const data = window.SERMON_DATA;
+  if (!data || data.id !== id || !Array.isArray(data.pages) || !data.pages.length ||
+      !data.pages.every(p => Array.isArray(p?.body) && p.body.every(text => typeof text === 'string'))) {
+    return fail('讲章文件格式或编号不匹配。请重试，或回目录选择其他讲章。', true);
+  }
+  pages = data.pages;
+  $('notice').hidden = true;
+  $('hint').hidden = false;
+  $('footer').hidden = false;
+  const position = clamp(prefs.page, 1, pages.length);
+  showPage(position);
+  ui.toast(Number.isInteger(saved.page)
+    ? '已回到上次第' + position + '页'
+    : '已打开 · 第 1/' + pages.length + ' 页', 2200);
+}
+
+applyTheme();
+showSpeed();
+applySize();
+if (!meta || !/^[a-z0-9_-]+$/i.test(id)) {
+  fail('目录中没有这篇讲章。请点左上角「目录」重新选择。', false);
+} else {
+  document.title = meta.title + ' · 提词器';
+  $('title').textContent = meta.title;
+  const source = document.createElement('script');
+  source.src = './' + meta.id + '.js';
+  source.onload = loaded;
+  source.onerror = () => fail('无法载入《' + meta.title + '》。请确认已联网且讲章文件可用，或回目录选择其他讲章。', true);
+  document.head.append(source);
+}
+</script>
+</body>
+</html>

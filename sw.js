@@ -1,42 +1,85 @@
-/* 讲道提词器离线缓存：装好后没网也能用；有网时永远取最新版（讲章库版） */
-var CACHE = 'sermon-tp-v27';
-var FILES = [
-  './index.html',
-  './christmas2026.html',
-  './sermon-teleprompter.html',
-  './cor14.js',
-  './hs5.js',
-  './hs4.js',
-  './shengling-work.js',
-  './judges10.js',
-  './judges11.js',
-  './judges12.js',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+'use strict';
+importScripts('./catalog.js');
+
+const CACHE = 'sermon-tp-v28';
+const CORE = ['index.html', 'reader.html', 'catalog.js'];
+// 由目录生成所有正文文件名。浏览器检查更新时也会检查 importScripts 的依赖。
+const FILES = [
+  ...CORE, ...self.SERMON_CATALOG.map(item => item.id + '.js'),
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png'
 ];
-self.addEventListener('install', function(e){
-  e.waitUntil(
-    caches.open(CACHE).then(function(c){ return c.addAll(FILES); })
-      .then(function(){ return self.skipWaiting(); })
-  );
+const base = self.registration.scope;
+const urls = new Set(FILES.map(file => new URL(file, base).href));
+const oldVersion = name => /^sermon-tp-v\d+$/.test(name) && name !== CACHE;
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const older = (await caches.keys()).filter(oldVersion);
+    // 主界面必须齐全。某篇或图标暂时缺失，不阻塞其他讲章的离线使用。
+    await Promise.all(FILES.map(async file => {
+      const key = new URL(file, base).href;
+      try {
+        const response = await fetch(key, { cache: 'reload' });
+        if (!response.ok) throw new Error(file + ' ' + response.status);
+        await cache.put(key, response);
+      } catch (error) {
+        if (CORE.includes(file)) throw error;
+        if (await cache.match(key)) return;
+        for (const name of older) {
+          const saved = await (await caches.open(name)).match(key);
+          if (saved) return cache.put(key, saved);
+        }
+        console.warn('未能预缓存', file, error);
+      }
+    }));
+  })());
 });
-self.addEventListener('activate', function(e){
-  e.waitUntil(
-    caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== CACHE; })
-        .map(function(k){ return caches.delete(k); }));
-    }).then(function(){ return self.clients.claim(); })
-  );
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
-self.addEventListener('fetch', function(e){
-  if (e.request.method !== 'GET') return;
-  /* 有网取最新并顺手更新缓存；断网用缓存 */
-  e.respondWith(
-    fetch(e.request).then(function(resp){
-      var copy = resp.clone();
-      caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
-      return resp;
-    }).catch(function(){ return caches.match(e.request); })
-  );
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    await Promise.all((await caches.keys()).filter(oldVersion).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+// 目录根地址与 index.html 共用缓存。所有 ?s=… 复用 reader.html，正文单独缓存。
+function cacheKey(request) {
+  if (request.method !== 'GET') return null;
+  const url = new URL(request.url);
+  url.search = url.hash = '';
+  if (url.href === base) return new URL('index.html', base).href;
+  return urls.has(url.href) ? url.href : null;
+}
+
+async function networkFirst(request, key) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 6500);
+  try {
+    const response = await fetch(request, { cache: 'no-cache', signal: abort.signal });
+    if (!response.ok) return (await caches.match(key, { cacheName: CACHE })) || response;
+    try {
+      const cache = await caches.open(CACHE);
+      await cache.put(key, response.clone());
+    } catch (error) {
+      console.warn('本次未能写入离线缓存', error);
+    }
+    return response;
+  } catch {
+    return (await caches.match(key, { cacheName: CACHE })) ||
+      new Response('当前离线且尚未缓存，请联网后重试。', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+self.addEventListener('fetch', event => {
+  const key = cacheKey(event.request);
+  if (key) event.respondWith(networkFirst(event.request, key));
 });
