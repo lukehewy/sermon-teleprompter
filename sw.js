@@ -1,7 +1,8 @@
 /* 讲道提词器离线缓存：装好后没网也能用；有网时永远取最新版（讲章库版） */
-var CACHE = 'sermon-tp-v26';
+var CACHE = 'sermon-tp-v27';
 var FILES = [
   './index.html',
+  './christmas2026.html',
   './sermon-teleprompter.html',
   './cor14.js',
   './hs5.js',
