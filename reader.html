@@ -27,7 +27,11 @@
   --off:#e1e5df; --offText:#5d6963; --offBorder:#ced6ce;
   --verse:#185a49; --mark:#54350a; --shade:#ffe5a0; --hard:#215d91;
 }
-body { margin:0; height:100vh; height:100dvh; overflow:hidden; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto }
+body {
+  margin:0; height:100vh; height:100dvh; height:100svh;
+  overflow:hidden; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+}
+.measured body { height:var(--visible-height) }
 button {
   font:inherit; font-size:19px; font-weight:650; line-height:1.35; min-height:56px; min-width:56px;
   display:inline-flex; justify-content:center; align-items:center; gap:8px; padding:10px 16px;
@@ -47,7 +51,7 @@ header,footer { background:var(--panel) }
 header { z-index:3; position:relative }
 .top { display:flex; align-items:center; gap:clamp(12px,2vw,30px); padding:calc(12px + env(safe-area-inset-top)) var(--gutter) 12px }
 h1 { margin:0; font-size:clamp(21px,2.3vw,28px); line-height:1.35; overflow-wrap:anywhere; flex:1; min-width:0 }
-#counter { font-size:clamp(18px,2vw,23px); font-variant-numeric:tabular-nums; color:var(--accent); white-space:nowrap; font-weight:650 }
+#counter { min-width:9em; text-align:right; font-size:clamp(18px,2vw,23px); font-variant-numeric:tabular-nums; color:var(--accent); white-space:nowrap; font-weight:650 }
 header:has(#update.available) #settings::after { content:""; width:9px; height:9px; background:#ecaa36; border-radius:50% }
 #track { height:6px; background:var(--border) }
 #progress { width:0; height:100%; background:var(--accent); border-radius:0 6px 6px 0; transition:width .18s }
@@ -63,10 +67,10 @@ header:has(#update.available) #settings::after { content:""; width:9px; height:9
 .typeSize button,.font { font-size:24px }
 #update.available { border:2px solid #d89732 }
 #shade { position:fixed; inset:0; background:#060d0b66; z-index:2 }
-main { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y pinch-zoom; scrollbar-color:var(--border) transparent }
+main { min-height:0; overflow:hidden; overscroll-behavior:contain; touch-action:pinch-zoom }
 article {
-  --size:36px; margin:auto; padding:clamp(22px,4vh,48px) max(5.5vw,var(--gutter)) clamp(32px,6vh,70px);
-  max-width:calc(1120px + 11vw); font-size:var(--size); line-height:1.68; overflow-wrap:anywhere;
+  --size:36px; margin:auto; padding:16px max(3.8vw,var(--gutter)) 18px;
+  max-width:calc(1120px + 7.6vw); font-size:var(--size); line-height:1.58; overflow-wrap:anywhere;
 }
 p { margin:0; white-space:pre-wrap }
 p+p { margin-top:.76em; text-indent:2em }
@@ -82,9 +86,10 @@ mark { background:var(--shade); color:var(--mark); border-radius:.11em; font-wei
   position:absolute; bottom:0; left:0; min-height:100%; width:100%; padding:6px var(--gutter); z-index:5;
   background:var(--gold); color:#182623; font-size:20px; line-height:1.4; font-weight:650; pointer-events:none;
 }
-footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(12px + env(safe-area-inset-bottom)) }
+footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(16px + env(safe-area-inset-bottom)) }
+footer button { min-height:64px; font-size:22px; white-space:nowrap }
 .nav,.rolling { display:flex; justify-content:center; gap:12px; max-width:1200px; margin:auto }
-.nav button { min-height:70px; font-size:23px; white-space:nowrap }
+.nav button { min-height:70px; font-size:23px }
 .nav .turn { flex:1; min-width:max-content; font-size:clamp(24px,2.6vw,30px) }
 .nav .font { min-width:70px }
 #auto { min-width:158px }
@@ -93,30 +98,34 @@ footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(12p
 #pace { font-size:19px; color:var(--quiet); text-align:center; min-width:100px; font-variant-numeric:tabular-nums }
 @media (max-width:830px) {
   .nav,.rolling { gap:8px }
-  .nav button { padding:9px 11px; font-size:21px }
+  .nav button { padding:9px 11px; font-size:22px }
   .nav .font { min-width:60px }
   #auto { min-width:132px }
   .top button { padding-inline:12px; gap:5px }
 }
 @media (max-width:700px) {
-  .nav .font { display:none }
-  .nav button,.nav .turn { font-size:20px; min-height:60px }
-  #auto { min-width:0 }
+  .nav button,.nav .turn { font-size:22px; min-height:64px; padding-inline:5px }
+  .nav .icon { display:none }
+  #auto { min-width:max-content }
   .top { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 10px; padding-block:calc(8px + env(safe-area-inset-top)) 8px; text-align:center }
   .top button { grid-row:1/3; font-size:17px }
   #settings { grid-column:3 }
   #back { grid-column:1 }
   h1 { font-size:19px }
-  #counter { font-size:17px; grid-column:2 }
-  .rolling button { padding:8px; font-size:17px }
+  #counter { font-size:17px; grid-column:2; min-width:0; text-align:center }
+  .rolling button { padding:6px 4px }
   #pace { min-width:76px; font-size:17px }
-  footer { padding-block:8px calc(8px + env(safe-area-inset-bottom)) }
+  footer { padding-top:8px }
+}
+@media (max-width:560px) {
+  .nav { display:grid; grid-template-columns:repeat(6,1fr); gap:6px }
+  .nav button { grid-column:span 2 }
+  .nav .turn { grid-row:1; grid-column:span 3 }
+  .rolling { gap:4px }
 }
 @media (max-width:520px) {
-  .nav button,.nav .turn { font-size:17px; padding:6px 4px }
-  .nav .icon,.top .icon { display:none }
+  .top .icon { display:none }
   .top button { padding-inline:8px }
-  #auto { padding-inline:8px }
   #panel { padding:10px }
   .config,.typeSize { gap:8px }
   .config button { font-size:17px; padding:9px 4px }
@@ -125,9 +134,10 @@ footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(12p
 }
 @media (max-height:500px) {
   .top { padding-block:calc(4px + env(safe-area-inset-top)) 4px }
-  footer { padding-block:4px calc(4px + env(safe-area-inset-bottom)) }
+  footer { padding-top:4px }
+  article { padding-block:8px }
   .rolling { padding-bottom:5px }
-  .nav button { min-height:56px }
+  .nav button { min-height:64px }
   #panel { max-height:60vh }
   #status { min-height:0; line-height:0 }
   #hint { display:none }
@@ -177,7 +187,7 @@ footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(12p
   <article id="page"></article>
 </main>
 <div id="status">
-  <span id="hint" hidden>上下滑动阅读 · 轻点正文左右两侧翻页</span>
+  <span id="hint" hidden>轻点正文左右两侧或底部按钮翻页</span>
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 </div>
 <footer id="footer" hidden>
@@ -214,15 +224,26 @@ const saved = meta ? Library.progress(id) : {};
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const integer = (n, fallback) => Number.isInteger(n) ? n : fallback;
 const prefs = {
-  page: integer(saved.page, 1),
+  v: 3,
+  anchor: { para:0, offset:0 },
   font: clamp(integer(saved.font, 36), 24, 64),
   theme: saved.theme === 'light' ? 'light' : 'dark',
   speed: clamp(integer(saved.speed, 3), 1, 5),
-  fit: saved.fit === true
+  fit: saved.v !== 3 || saved.fit !== false
 };
-let pages = [], shownSize = prefs.font, warned = false;
-let auto = false, paused = false, frame = 0;
-let scrollYTarget = 0, lastTime = 0, dwell = 0;
+let paragraphs = [], pages = [], pageNumber = 1, warned = false;
+let auto = false, paused = false, pageTimer, dwell = 0;
+
+function restoreAnchor(originalPages) {
+  if (saved.v !== 3) {
+    const oldPage = clamp(integer(saved.page, 1), 1, originalPages.length);
+    const para = originalPages.slice(0, oldPage - 1).reduce((n, p) => n + p.body.length, 0);
+    return { para:Math.min(para, paragraphs.length - 1), offset:0 };
+  }
+  const para = clamp(integer(saved.anchor?.para, 0), 0, paragraphs.length - 1);
+  const offset = clamp(integer(saved.anchor?.offset, 0), 0, Math.max(0, paragraphs[para].length - 1));
+  return { para, offset };
+}
 
 function remember() {
   if (!pages.length || ui.leaving) return;
@@ -243,9 +264,9 @@ function applyTheme() {
 }
 
 // 仅拆解完整标记。其余字符（含换行、未配对符号和 HTML 字符）全部按文本显示。
-function paragraph(text, first) {
+function paragraph(text, first, original = text) {
   const p = document.createElement('p');
-  if (first && text.startsWith('《')) p.className = 'opening';
+  if (first && original.startsWith('《')) p.className = 'opening';
   const pattern = /⟦([^⟦⟧]+)⟧|⟪([^⟪⟫]+)⟫/gu;
   let start = 0;
   for (const match of text.matchAll(pattern)) {
@@ -257,52 +278,159 @@ function paragraph(text, first) {
     start = match.index + match[0].length;
   }
   p.append(text.slice(start));
-  if (/^(?:[“「『].+[”」』]$|(?:经文|读经)[：:]|[【（(]?[\u3400-\u9fff]{1,9}\s*\d{1,3}[：:]\d+|\d{1,3}[.、\s])/u.test(p.textContent.trim())) {
+  // 按原段识别经文，避免试排前缀恰好以引号结尾时改变宽度。
+  const plain = original === text ? p.textContent : original.replace(pattern, '$1$2');
+  if (/^(?:[“「『].+[”」』]$|(?:经文|读经)[：:]|[【（(]?[\u3400-\u9fff]{1,9}\s*\d{1,3}[：:]\d+|\d{1,3}[.、\s])/u.test(plain.trim())) {
     p.classList.add('verse');
   }
   return p;
 }
 
-function resetMotion() {
-  scrollYTarget = viewport.scrollTop;
-  lastTime = dwell = 0;
+// 片段保留原字符串，偏移与 slice 一样以 UTF-16 码元计。测量和展示共用正文节点。
+function renderPart(part) {
+  return paragraph(part.text, part.para === 0, paragraphs[part.para]);
 }
-function applySize(fromTop = false) {
-  const ratio = fromTop ? 0 : viewport.scrollTop / Math.max(1, viewport.scrollHeight - viewport.clientHeight);
-  shownSize = prefs.font;
-  if (prefs.fit && pages.length && viewport.clientHeight) {
-    // 在不低于 24px 的前提下找整页可见的最大字号。过长的页保留纵向滚动。
-    let low = 24, high = 64;
-    while (low < high) {
-      const test = Math.ceil((low + high) / 2);
-      article.style.setProperty('--size', test + 'px');
-      if (article.offsetHeight <= viewport.clientHeight) low = test;
-      else high = test - 1;
-    }
-    shownSize = low;
+function boundaries(text) {
+  const ends = [];
+  // 完整标记、CRLF 和代理对都作为不可拆单元。
+  for (const match of text.matchAll(/⟦[^⟦⟧]*⟧|⟪[^⟪⟫]*⟫|\r\n|./gsu)) {
+    ends.push(match.index + match[0].length);
   }
-  article.style.setProperty('--size', shownSize + 'px');
-  $('size').textContent = '字号 ' + shownSize;
+  return ends;
+}
+
+// 原页各算一票。用同宽的隐藏 article 批量试排，每轮先写完字号再读高度。
+function fitFont(originalPages, limit) {
+  let para = 0;
+  const sheets = originalPages.map(({body}) => {
+    const sheet = document.createElement('article');
+    sheet.style.visibility = 'hidden';
+    sheet.setAttribute('aria-hidden', 'true');
+    for (const text of body) sheet.append(paragraph(text, para++ === 0));
+    return sheet;
+  });
+  const required = Math.ceil(sheets.length * 85 / 100);
+  viewport.append(...sheets);
+  try {
+    let low = 24, high = 34, best = 24;
+    while (low <= high) {
+      const size = Math.floor((low + high) / 2);
+      for (const sheet of sheets) sheet.style.setProperty('--size', size + 'px');
+      const count = sheets.filter(sheet => sheet.getBoundingClientRect().height <= limit).length;
+      if (count >= required) {
+        best = size;
+        low = size + 1;
+      } else {
+        high = size - 1;
+      }
+    }
+    return best;
+  } finally {
+    for (const sheet of sheets) sheet.remove();
+  }
+}
+
+function paginate(limit) {
+  const fits = () => article.getBoundingClientRect().height <= limit;
+  const result = [];
+  let current = [];
+  function flush() {
+    if (current.length) result.push(current);
+    current = [];
+    article.replaceChildren();
+  }
+  flush();
+  for (const [para, text] of paragraphs.entries()) {
+    let offset = 0;
+    const part = end => ({ para, offset, text:text.slice(offset, end) });
+    const whole = part(text.length);
+    article.append(renderPart(whole));
+    if (fits()) {
+      current.push(whole);
+      continue;
+    }
+    // 优先整段换页，只有独占一页仍放不下的段落才切分。
+    if (current.length) {
+      flush();
+      article.append(renderPart(whole));
+      if (fits()) {
+        current.push(whole);
+        continue;
+      }
+    }
+    const ends = boundaries(text);
+    let start = 0;
+    while (offset < text.length) {
+      // 在空页上二分试排最长可见前缀，再回退到最近的句读。
+      let low = start, high = ends.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        article.replaceChildren(renderPart(part(ends[mid])));
+        if (fits()) low = mid + 1;
+        else high = mid;
+      }
+      if (low === start) return []; // 连一个完整标记或一行都无法显示
+      let stop = low;
+      if (low < ends.length) {
+        for (let i = low - 1; i >= start; --i) {
+          if (/[。！？；，、…」”\n]/u.test(text[ends[i] - 1])) {
+            stop = i + 1;
+            break;
+          }
+        }
+      }
+      const piece = part(ends[stop - 1]);
+      article.replaceChildren(renderPart(piece));
+      current.push(piece);
+      offset = ends[stop - 1];
+      start = stop;
+      if (offset < text.length) flush();
+    }
+  }
+  flush();
+  return result;
+}
+
+function pageAt({para, offset}) {
+  const after = pages.findIndex(([first]) =>
+    first.para > para || (first.para === para && first.offset > offset));
+  return after < 0 ? pages.length : after;
+}
+let measuredWidth, measuredHeight;
+function reflow() {
   toggle('fit', prefs.fit, '自动适配：' + (prefs.fit ? '开' : '关'));
-  viewport.scrollTop = ratio * Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-  resetMotion();
+  if (!paragraphs.length) return;
+  $('notice').hidden = true;
+  measuredWidth = viewport.clientWidth;
+  measuredHeight = viewport.clientHeight;
+  const limit = measuredHeight - 6;
+  if (prefs.fit) prefs.font = fitFont(window.SERMON_DATA.pages, limit);
+  article.style.setProperty('--size', prefs.font + 'px');
+  $('size').textContent = '字号 ' + prefs.font;
+  pages = paginate(limit);
+  if (!pages.length) {
+    article.replaceChildren();
+    $('counter').textContent = '';
+    $('message').textContent = '当前空间放不下一行或一个完整标记，请缩小字号或增大窗口。';
+    $('notice').hidden = false;
+    if (auto) setPaused(true);
+    return;
+  }
+  showPage(pageAt(prefs.anchor), true);
 }
 function changeFont(delta) {
-  const target = shownSize + delta;
+  const target = prefs.font + delta;
   prefs.font = clamp(target, 24, 64);
   prefs.fit = false;
-  applySize();
-  remember();
-  ui.toast('字号 ' + shownSize + (target !== shownSize ? ' · 已到限制' : ''));
+  reflow();
+  ui.toast('字号 ' + prefs.font + (target !== prefs.font ? ' · 已到限制' : ''));
 }
 for (const name of ['minus', 'smaller']) $(name).onclick = () => changeFont(-2);
 for (const name of ['plus', 'larger']) $(name).onclick = () => changeFont(2);
 $('fit').onclick = () => {
   prefs.fit = !prefs.fit;
-  applySize();
-  remember();
-  const overflow = viewport.scrollHeight > viewport.clientHeight + 1;
-  ui.toast($('fit').textContent + ' · 字号 ' + shownSize + (prefs.fit && overflow ? ' · 本页可上下滑动' : ''));
+  reflow();
+  ui.toast($('fit').textContent + ' · 字号 ' + prefs.font);
 };
 $('theme').onclick = () => {
   prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
@@ -311,10 +439,14 @@ $('theme').onclick = () => {
   ui.toast($('theme').textContent);
 };
 
-function showPage(number) {
-  prefs.page = number;
+function showPage(number, keepAnchor = false) {
+  pageNumber = number;
   const current = pages[number - 1];
-  article.replaceChildren(...current.body.map((text, i) => paragraph(text, number === 1 && i === 0)));
+  if (!keepAnchor) {
+    const {para, offset} = current[0];
+    prefs.anchor = {para, offset};
+  }
+  article.replaceChildren(...current.map(renderPart));
   $('counter').textContent = '第 ' + number + ' / 共 ' + pages.length + ' 页';
   $('progress').style.width = (100 * number / pages.length) + '%';
   $('track').setAttribute('aria-valuemax', pages.length);
@@ -324,12 +456,12 @@ function showPage(number) {
   // 使用 aria-disabled，让首末页的触摸和按键仍能得到原因提示。
   $('prev').setAttribute('aria-disabled', String(number === 1));
   $('next').setAttribute('aria-disabled', String(number === pages.length));
-  applySize(true);
+  schedulePage(true);
   remember();
 }
 function turn(direction, automatic = false) {
   if (!pages.length || ui.leaving) return;
-  const next = prefs.page + direction;
+  const next = pageNumber + direction;
   const name = direction > 0 ? 'next' : 'prev';
   if (!automatic) ui.press($(name));
   if (next < 1 || next > pages.length) {
@@ -350,13 +482,14 @@ $('start').onclick = () => {
   ui.toast('已从头开始 · 第 1/' + pages.length + ' 页');
 };
 
-const rates = [14, 22, 32, 44, 58]; // 每秒移动的 CSS 像素数
+const rates = [14, 22, 32, 44, 58]; // 沿用整页停留时的五档计时权重
 function showSpeed() {
   $('pace').textContent = prefs.speed + ' / ' + rates.length + ' 档';
   $('speed').textContent = '速度：' + prefs.speed + ' 档';
 }
 function changeSpeed(target) {
   prefs.speed = clamp(target, 1, rates.length);
+  schedulePage();
   showSpeed();
   remember();
   ui.toast('滚动速度 ' + prefs.speed + ' 档' + (prefs.speed !== target ? ' · 已到限制' : ''));
@@ -365,51 +498,41 @@ $('slower').onclick = () => changeSpeed(prefs.speed - 1);
 $('faster').onclick = () => changeSpeed(prefs.speed + 1);
 $('speed').onclick = () => changeSpeed(prefs.speed % rates.length + 1);
 
-function scrollFrame(time) {
-  if (!auto || paused || ui.leaving) return;
-  const seconds = lastTime ? Math.min(.1, (time - lastTime) / 1000) : 0;
-  lastTime = time;
-  const distance = seconds * rates[prefs.speed - 1];
-  const bottom = viewport.scrollHeight - viewport.clientHeight;
-  if (scrollYTarget < bottom - .5) {
-    // 保留像素小数，避免低速档在高刷新率屏幕上原地不动。
-    scrollYTarget = Math.min(bottom, scrollYTarget + distance);
-    viewport.scrollTop = scrollYTarget;
-  } else {
-    // 留出末屏朗读时间。整页已适配时按实际字数停留，避免连续跳过短页。
-    dwell += distance;
-    const hold = bottom <= 1
-      ? Math.max(100, article.textContent.length * 8)
-      : Math.max(100, viewport.clientHeight * .88);
-    if (dwell >= hold) {
-      if (prefs.page === pages.length) {
-        setAuto(false);
-        ui.toast('已读完最后一页 · 滚动已关闭');
-        return;
-      }
-      turn(1, true);
-    }
+// 每页只设一个定时器。暂停或变速时先按原档位结算已读时间。
+function schedulePage(reset = false) {
+  const now = performance.now();
+  if (pageTimer) {
+    clearTimeout(pageTimer.id);
+    dwell += (now - pageTimer.start) * pageTimer.rate / 1000;
+    pageTimer = null;
   }
-  frame = requestAnimationFrame(scrollFrame);
+  if (reset) dwell = 0;
+  if (!auto || paused || !pages.length || ui.leaving) return;
+  const rate = rates[prefs.speed - 1];
+  const hold = Math.max(100, article.textContent.length * 8);
+  const ms = Math.max(0, hold - dwell) * 1000 / rate;
+  pageTimer = {start:now, rate, id:setTimeout(advance, ms)};
+}
+function advance() {
+  pageTimer = null;
+  if (!auto || paused || ui.leaving) return;
+  if (pageNumber < pages.length) return turn(1, true);
+  setAuto(false);
+  ui.toast('已读完最后一页 · 滚动已关闭');
 }
 function setPaused(value) {
   paused = value;
   toggle('pause', paused, paused ? '继续' : '暂停');
-  $('hint').textContent = !auto ? '上下滑动阅读 · 轻点正文左右两侧翻页' :
-    paused ? '已暂停 · 轻点正文中间继续' : '自动滚动中 · 轻点正文中间暂停';
-  cancelAnimationFrame(frame);
-  if (auto && !paused) {
-    scrollYTarget = viewport.scrollTop;
-    lastTime = 0;
-    frame = requestAnimationFrame(scrollFrame);
-  }
+  $('hint').textContent = !auto ? '轻点正文左右两侧或底部按钮翻页' :
+    paused ? '已暂停 · 轻点正文中间继续' : '自动翻页中 · 轻点正文中间暂停';
+  schedulePage();
 }
 function setAuto(value) {
   auto = value;
   toggle('auto', auto, '滚动：' + (auto ? '开' : '关'));
   $('rolling').hidden = !auto;
-  applySize();
   setPaused(false);
+  reflow();
 }
 function pauseForReading() {
   if (auto && !paused) {
@@ -439,7 +562,7 @@ function setPanel(open) {
 }
 $('settings').onclick = () => {
   setPanel($('panel').hidden);
-  ui.toast($('panel').hidden ? '已收起设置' : '已打开阅读设置 · 字号 ' + shownSize);
+  ui.toast($('panel').hidden ? '已收起设置' : '已打开阅读设置 · 字号 ' + prefs.font);
 };
 $('shade').onclick = () => {
   setPanel(false);
@@ -505,7 +628,7 @@ document.addEventListener('click', event => {
 let touch;
 viewport.addEventListener('pointerdown', event => {
   touch = event.isPrimary && event.button === 0
-    ? { x:event.clientX, y:event.clientY, time:event.timeStamp, top:viewport.scrollTop } : null;
+    ? { x:event.clientX, y:event.clientY, time:event.timeStamp } : null;
 });
 viewport.addEventListener('pointercancel', () => {
   touch = null;
@@ -515,7 +638,7 @@ viewport.addEventListener('pointerup', event => {
   const start = touch;
   touch = null;
   if (!start || !event.isPrimary || !pages.length || window.getSelection()?.toString()) return;
-  if (event.timeStamp - start.time > 500 || Math.abs(start.top - viewport.scrollTop) > 12 ||
+  if (event.timeStamp - start.time > 500 ||
       Math.hypot(start.x - event.clientX, start.y - event.clientY) > 12) return;
   const fraction = event.clientX / viewport.clientWidth;
   if (fraction < .35) turn(-1);
@@ -523,11 +646,27 @@ viewport.addEventListener('pointerup', event => {
   else if (auto) $('pause').click();
 });
 
-function resized() {
-  if (pages.length) applySize();
+let resizeTimer;
+function updateHeight() {
+  if (window.visualViewport) {
+    const height = Math.floor(Math.min(innerHeight, visualViewport.height));
+    document.documentElement.style.setProperty('--visible-height', height + 'px');
+    document.documentElement.classList.add('measured');
+  }
 }
-if ('ResizeObserver' in window) new ResizeObserver(resized).observe(viewport);
-else window.addEventListener('resize', resized);
+function resized() {
+  updateHeight();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(reflow, 120);
+}
+window.addEventListener('resize', resized);
+window.addEventListener('orientationchange', resized);
+window.visualViewport?.addEventListener('resize', resized);
+document.fonts?.addEventListener('loadingdone', resized);
+// 安全区、标题换行也可能改变正文高度。忽略刚完成试排时已量过的尺寸。
+if ('ResizeObserver' in window) new ResizeObserver(() => {
+  if (paragraphs.length && (viewport.clientWidth !== measuredWidth || viewport.clientHeight !== measuredHeight)) resized();
+}).observe(viewport);
 
 function fail(message, retry) {
   $('message').textContent = message;
@@ -542,20 +681,22 @@ function loaded() {
       !data.pages.every(p => Array.isArray(p?.body) && p.body.every(text => typeof text === 'string'))) {
     return fail('讲章文件格式或编号不匹配。请重试，或回目录选择其他讲章。', true);
   }
-  pages = data.pages;
-  $('notice').hidden = true;
+  paragraphs = data.pages.flatMap(p => p.body);
+  if (!paragraphs.length) return fail('讲章没有段落，请重试。', true);
+  prefs.anchor = restoreAnchor(data.pages);
   $('hint').hidden = false;
   $('footer').hidden = false;
-  const position = clamp(prefs.page, 1, pages.length);
-  showPage(position);
-  ui.toast(Number.isInteger(saved.page)
-    ? '已回到上次第' + position + '页'
+  reflow();
+  if (!pages.length) return;
+  ui.toast(saved.v === 3 || Number.isInteger(saved.page)
+    ? '已回到上次第' + pageNumber + '页'
     : '已打开 · 第 1/' + pages.length + ' 页', 2200);
 }
 
+updateHeight();
 applyTheme();
 showSpeed();
-applySize();
+reflow();
 if (!meta || !/^[a-z0-9_-]+$/i.test(id)) {
   fail('目录中没有这篇讲章。请点左上角「目录」重新选择。', false);
 } else {

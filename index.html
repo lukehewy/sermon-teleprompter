@@ -237,7 +237,7 @@ input::-webkit-search-cancel-button { -webkit-appearance:none }
     <span class="copy">
       <span class="meta"><span class="series"></span>·<span class="date"></span></span>
       <span class="name"></span>
-      <span class="detail"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span class="scripture"></span>·<span class="pages"></span></span>
+      <span class="detail"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span class="scripture"></span></span>
       <span class="progress" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg><span></span></span>
       <span class="busy">正在打开…</span>
     </span>
@@ -269,11 +269,10 @@ function card(item) {
   get('.date').textContent = item.date || '无日期';
   get('.name').textContent = item.title;
   get('.scripture').textContent = item.scripture;
-  get('.pages').textContent = item.pages + ' 页';
-  const { page } = Library.progress(item.id);
-  if (Number.isInteger(page) && page > 0) {
+  const { v, anchor, page } = Library.progress(item.id);
+  if (v === 3 ? Number.isInteger(anchor?.para) : Number.isInteger(page) && page > 0) {
     get('.progress').hidden = false;
-    get('.progress span').textContent = '上次读到第' + Math.min(page, item.pages) + '页';
+    get('.progress span').textContent = '从上次位置继续';
   }
   button.addEventListener('click', () => {
     ui.navigate('./reader.html?s=' + encodeURIComponent(item.id), '正在打开…', button);
