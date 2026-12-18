@@ -1,7 +1,7 @@
 'use strict';
 importScripts('./catalog.js');
 
-const CACHE = 'sermon-tp-v28';
+const CACHE = 'sermon-tp-v29';
 const CORE = ['index.html', 'reader.html', 'catalog.js'];
 // 由目录生成所有正文文件名。浏览器检查更新时也会检查 importScripts 的依赖。
 const FILES = [
