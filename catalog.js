@@ -138,10 +138,13 @@ function setupControls() {
     leaving = false;
     bar.hidden = true;
     document.querySelectorAll('button[aria-busy]').forEach(b => b.removeAttribute('aria-busy'));
-    if (registration?.waiting) announce();
+    if (registration?.waiting || newController) announce();
   });
 
   const sw = location.protocol === 'file:' ? null : navigator.serviceWorker;
+  const directory = Boolean(document.getElementById('list'));
+  const reloadKey = 'sermon-tp:directory-reload:v30';
+  let controlled = Boolean(sw?.controller), newController = false, reloading = false;
   let registration, checking = false, applying = false;
   let resetTimer, applyTimer;
 
@@ -168,9 +171,28 @@ function setupControls() {
     return reg;
   }
 
-  const ready = sw
-    ? sw.register('./sw.js', { updateViaCache: 'none' }).then(watch).catch(() => null)
-    : Promise.resolve(null);
+  let registering;
+  function getRegistration() {
+    // 首次离线注册失败时，允许下次联网重试。
+    return registering ??= sw.register('./sw.js', { updateViaCache: 'none' }).then(watch).catch(error => {
+      registering = null;
+      throw error;
+    });
+  }
+  async function checkInBackground() {
+    if (!sw || checking || applying || leaving) return;
+    try {
+      const reg = await getRegistration();
+      await reg.update();
+    } catch {
+      // 离线时继续使用已缓存的版本，回到前台或联网后再试。
+    }
+  }
+  checkInBackground();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkInBackground();
+  });
+  window.addEventListener('online', checkInBackground);
 
   function finish(message, detail = message) {
     clearTimeout(applyTimer);
@@ -181,10 +203,32 @@ function setupControls() {
     resetTimer = setTimeout(() => { label.textContent = '检查更新'; }, 2200);
   }
 
-  sw?.addEventListener('controllerchange', () => {
-    if (!applying) return;
+  function reloadOnce() {
+    if (reloading || leaving) return;
+    reloading = true;
     clearTimeout(applyTimer);
     location.reload();
+  }
+  sw?.addEventListener('controllerchange', () => {
+    // 首次安装的 claim 不属于升级。正在阅读时只让用户手动应用新版。
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    newController = true;
+    if (applying) return reloadOnce();
+    if (checking || leaving || reloading) return;
+    if (directory) {
+      try {
+        if (!sessionStorage.getItem(reloadKey)) {
+          sessionStorage.setItem(reloadKey, '1');
+          return reloadOnce();
+        }
+      } catch {
+        // 无法记录防循环标志时保留手动更新。
+      }
+    }
+    announce();
   });
 
   function installed(worker) {
@@ -220,12 +264,15 @@ function setupControls() {
       if (!sw) {
         return finish('无法检查', '更新需要支持离线缓存的浏览器及 HTTPS 或 localhost');
       }
-      const reg = await ready || await sw.register('./sw.js', { updateViaCache: 'none' }).then(watch);
+      if (newController) return reloadOnce();
+      const reg = await getRegistration();
       if (!reg.waiting && !reg.installing) {
         if (!navigator.onLine) return finish('当前离线', '当前离线，联网后再检查更新');
         await reg.update();
       }
       if (reg.installing) await installed(reg.installing);
+      // skipWaiting 可能在检查期间已完成接管，不一定再有 waiting。
+      if (newController) return reloadOnce();
       const worker = reg.waiting;
       if (!worker) {
         update.classList.remove('available');
@@ -235,9 +282,11 @@ function setupControls() {
       label.textContent = '正在更新…';
       toast('正在更新…', 0);
       await new Promise(resolve => setTimeout(resolve, 550));
+      if (reloading || newController) return reloadOnce();
       applyTimer = setTimeout(() => finish('请重试', '更新尚未完成，请稍后重试'), 12000);
       worker.postMessage({ type: 'SKIP_WAITING' });
     } catch {
+      if (newController) return reloadOnce();
       finish('检查失败', '检查更新失败，请确认网络后重试');
     }
   });

@@ -64,10 +64,12 @@ header:has(#update.available) #settings::after { content:""; width:9px; height:9
 .config,.typeSize { display:grid; gap:12px }
 .config { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .typeSize { grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:12px; font-size:20px; text-align:center }
-.typeSize button,.font { font-size:24px }
+.typeSize button { font-size:24px }
 #update.available { border:2px solid #d89732 }
 #shade { position:fixed; inset:0; background:#060d0b66; z-index:2 }
 main { min-height:0; overflow:hidden; overscroll-behavior:contain; touch-action:pinch-zoom }
+main.scrolling { overflow-y:auto; overflow-anchor:none; touch-action:pan-y pinch-zoom }
+body:has(main.scrolling) #progress { transition:none }
 article {
   --size:36px; margin:auto; padding:16px max(3.8vw,var(--gutter)) 18px;
   max-width:calc(1120px + 7.6vw); font-size:var(--size); line-height:1.58; overflow-wrap:anywhere;
@@ -86,25 +88,20 @@ mark { background:var(--shade); color:var(--mark); border-radius:.11em; font-wei
   position:absolute; bottom:0; left:0; min-height:100%; width:100%; padding:6px var(--gutter); z-index:5;
   background:var(--gold); color:#182623; font-size:20px; line-height:1.4; font-weight:650; pointer-events:none;
 }
-footer { border-top:1px solid var(--border); padding:12px var(--gutter) calc(16px + env(safe-area-inset-bottom)) }
-footer button { min-height:64px; font-size:22px; white-space:nowrap }
-.nav,.rolling { display:flex; justify-content:center; gap:12px; max-width:1200px; margin:auto }
-.nav button { min-height:70px; font-size:23px }
-.nav .turn { flex:1; min-width:max-content; font-size:clamp(24px,2.6vw,30px) }
-.nav .font { min-width:70px }
+footer { border-top:1px solid var(--border); padding:9px var(--gutter) calc(12px + env(safe-area-inset-bottom)) }
+footer button { min-height:58px; font-size:22px; white-space:nowrap; padding:8px 10px }
+.nav { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; max-width:1200px; margin:auto }
+.nav .turn { font-size:clamp(22px,2.8vw,28px) }
 #auto { min-width:158px }
-.rolling { padding-bottom:12px; align-items:center }
-.rolling button { flex:1; max-width:200px }
-#pace { font-size:19px; color:var(--quiet); text-align:center; min-width:100px; font-variant-numeric:tabular-nums }
+.rolling { display:flex; gap:10px; margin-top:12px }
+.rolling button { flex:1; padding-inline:4px }
 @media (max-width:830px) {
-  .nav,.rolling { gap:8px }
-  .nav button { padding:9px 11px; font-size:22px }
-  .nav .font { min-width:60px }
+  .nav { gap:8px }
   #auto { min-width:132px }
   .top button { padding-inline:12px; gap:5px }
 }
 @media (max-width:700px) {
-  .nav button,.nav .turn { font-size:22px; min-height:64px; padding-inline:5px }
+  .nav button { padding-inline:4px }
   .nav .icon { display:none }
   #auto { min-width:max-content }
   .top { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 10px; padding-block:calc(8px + env(safe-area-inset-top)) 8px; text-align:center }
@@ -113,17 +110,9 @@ footer button { min-height:64px; font-size:22px; white-space:nowrap }
   #back { grid-column:1 }
   h1 { font-size:19px }
   #counter { font-size:17px; grid-column:2; min-width:0; text-align:center }
-  .rolling button { padding:6px 4px }
-  #pace { min-width:76px; font-size:17px }
-  footer { padding-top:8px }
-}
-@media (max-width:560px) {
-  .nav { display:grid; grid-template-columns:repeat(6,1fr); gap:6px }
-  .nav button { grid-column:span 2 }
-  .nav .turn { grid-row:1; grid-column:span 3 }
-  .rolling { gap:4px }
 }
 @media (max-width:520px) {
+  .nav { gap:4px }
   .top .icon { display:none }
   .top button { padding-inline:8px }
   #panel { padding:10px }
@@ -136,8 +125,6 @@ footer button { min-height:64px; font-size:22px; white-space:nowrap }
   .top { padding-block:calc(4px + env(safe-area-inset-top)) 4px }
   footer { padding-top:4px }
   article { padding-block:8px }
-  .rolling { padding-bottom:5px }
-  .nav button { min-height:64px }
   #panel { max-height:60vh }
   #status { min-height:0; line-height:0 }
   #hint { display:none }
@@ -176,6 +163,11 @@ footer button { min-height:64px; font-size:22px; white-space:nowrap }
       <button id="start">从头开始</button>
       <button id="update"><span id="updateLabel">检查更新</span></button>
     </div>
+    <div class="rolling" id="rolling" hidden>
+      <button id="slower">减速</button>
+      <button id="faster">加速</button>
+      <button id="pause" aria-pressed="false">暂停</button>
+    </div>
   </section>
 </header>
 <div id="shade" hidden></div>
@@ -191,19 +183,11 @@ footer button { min-height:64px; font-size:22px; white-space:nowrap }
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 </div>
 <footer id="footer" hidden>
-  <div class="rolling" id="rolling" hidden>
-    <button id="slower">减速</button>
-    <span id="pace"></span>
-    <button id="faster">加速</button>
-    <button id="pause" aria-pressed="false">暂停</button>
-  </div>
   <nav class="nav" aria-label="翻页">
     <button class="turn" id="prev" aria-disabled="true">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       <span id="prevLabel">已是第一页</span>
     </button>
-    <button class="font" id="minus" aria-label="缩小字号">A−</button>
-    <button class="font" id="plus" aria-label="放大字号">A+</button>
     <button id="auto" aria-pressed="false">滚动：关</button>
     <button class="turn primary" id="next" aria-disabled="true">
       <span id="nextLabel">下一页</span>
@@ -232,7 +216,7 @@ const prefs = {
   fit: saved.v !== 3 || saved.fit !== false
 };
 let paragraphs = [], pages = [], pageNumber = 1, warned = false;
-let auto = false, paused = false, pageTimer, dwell = 0;
+let auto = false, paused = false;
 
 function restoreAnchor(originalPages) {
   if (saved.v !== 3) {
@@ -246,7 +230,7 @@ function restoreAnchor(originalPages) {
 }
 
 function remember() {
-  if (!pages.length || ui.leaving) return;
+  if ((!auto && !pages.length) || ui.leaving) return;
   if (!Library.save(id, prefs) && !warned) {
     warned = true;
     setTimeout(() => ui.toast('设备未允许保存进度，本次仍可阅读', 3500), 550);
@@ -407,13 +391,13 @@ function reflow() {
   if (prefs.fit) prefs.font = fitFont(window.SERMON_DATA.pages, limit);
   article.style.setProperty('--size', prefs.font + 'px');
   $('size').textContent = '字号 ' + prefs.font;
+  if (auto) return showScroll();
   pages = paginate(limit);
   if (!pages.length) {
     article.replaceChildren();
     $('counter').textContent = '';
     $('message').textContent = '当前空间放不下一行或一个完整标记，请缩小字号或增大窗口。';
     $('notice').hidden = false;
-    if (auto) setPaused(true);
     return;
   }
   showPage(pageAt(prefs.anchor), true);
@@ -425,8 +409,8 @@ function changeFont(delta) {
   reflow();
   ui.toast('字号 ' + prefs.font + (target !== prefs.font ? ' · 已到限制' : ''));
 }
-for (const name of ['minus', 'smaller']) $(name).onclick = () => changeFont(-2);
-for (const name of ['plus', 'larger']) $(name).onclick = () => changeFont(2);
+$('smaller').onclick = () => changeFont(-2);
+$('larger').onclick = () => changeFont(2);
 $('fit').onclick = () => {
   prefs.fit = !prefs.fit;
   reflow();
@@ -435,7 +419,8 @@ $('fit').onclick = () => {
 $('theme').onclick = () => {
   prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
   applyTheme();
-  remember();
+  if (auto) reflow();
+  else remember();
   ui.toast($('theme').textContent);
 };
 
@@ -447,49 +432,49 @@ function showPage(number, keepAnchor = false) {
     prefs.anchor = {para, offset};
   }
   article.replaceChildren(...current.map(renderPart));
+  viewport.scrollTop = 0;
   $('counter').textContent = '第 ' + number + ' / 共 ' + pages.length + ' 页';
   $('progress').style.width = (100 * number / pages.length) + '%';
   $('track').setAttribute('aria-valuemax', pages.length);
   $('track').setAttribute('aria-valuenow', number);
-  $('prevLabel').textContent = number === 1 ? '已是第一页' : '上一页';
-  $('nextLabel').textContent = number === pages.length ? '已是最后一页' : '下一页';
+  $('prevLabel').textContent = number === 1 && viewport.clientWidth > 480 ? '已是第一页' : '上一页';
+  $('nextLabel').textContent = number === pages.length && viewport.clientWidth > 480 ? '已是最后一页' : '下一页';
   // 使用 aria-disabled，让首末页的触摸和按键仍能得到原因提示。
   $('prev').setAttribute('aria-disabled', String(number === 1));
   $('next').setAttribute('aria-disabled', String(number === pages.length));
-  schedulePage(true);
   remember();
 }
-function turn(direction, automatic = false) {
-  if (!pages.length || ui.leaving) return;
+function turn(direction) {
+  if ((!auto && !pages.length) || ui.leaving) return;
+  ui.press($(direction > 0 ? 'next' : 'prev'));
+  if (auto) return scrollScreen(direction);
   const next = pageNumber + direction;
-  const name = direction > 0 ? 'next' : 'prev';
-  if (!automatic) ui.press($(name));
   if (next < 1 || next > pages.length) {
-    ui.toast($(name + 'Label').textContent + ' · ' + $('counter').textContent);
+    ui.toast((next < 1 ? '已是第一页' : '已是最后一页') + ' · ' + $('counter').textContent);
     return;
   }
   showPage(next);
-  const action = automatic ? '自动翻页' : '已按：' + (direction > 0 ? '下一页' : '上一页');
-  ui.toast(action + ' · 第 ' + next + '/' + pages.length + ' 页', 1500);
+  ui.toast('已按：' + (direction > 0 ? '下一页' : '上一页') + ' · 第 ' + next + '/' + pages.length + ' 页', 1500);
 }
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
 $('start').onclick = () => {
-  if (!pages.length) return ui.toast('讲章尚未载入');
+  if (!paragraphs.length) return ui.toast('讲章尚未载入');
   setPanel(false);
-  setAuto(false);
+  if (auto) setAuto(false);
+  if (!pages.length) return;
   showPage(1);
   ui.toast('已从头开始 · 第 1/' + pages.length + ' 页');
 };
 
-const rates = [14, 22, 32, 44, 58]; // 沿用整页停留时的五档计时权重
+// CSS px/s。保留不足一个像素的位移，避免低速档在高刷新率设备上停住。
+const rates = [4, 6, 8, 11, 15];
+let frameId, previousTime, remainder = 0, trackedTop = 0, saveTimer;
 function showSpeed() {
-  $('pace').textContent = prefs.speed + ' / ' + rates.length + ' 档';
   $('speed').textContent = '速度：' + prefs.speed + ' 档';
 }
 function changeSpeed(target) {
   prefs.speed = clamp(target, 1, rates.length);
-  schedulePage();
   showSpeed();
   remember();
   ui.toast('滚动速度 ' + prefs.speed + ' 档' + (prefs.speed !== target ? ' · 已到限制' : ''));
@@ -498,59 +483,185 @@ $('slower').onclick = () => changeSpeed(prefs.speed - 1);
 $('faster').onclick = () => changeSpeed(prefs.speed + 1);
 $('speed').onclick = () => changeSpeed(prefs.speed % rates.length + 1);
 
-// 每页只设一个定时器。暂停或变速时先按原档位结算已读时间。
-function schedulePage(reset = false) {
-  const now = performance.now();
-  if (pageTimer) {
-    clearTimeout(pageTimer.id);
-    dwell += (now - pageTimer.start) * pageTimer.rate / 1000;
-    pageTimer = null;
+function firstMatching(length, test) {
+  let lo = 0, hi = length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (test(mid)) hi = mid;
+    else lo = mid + 1;
   }
-  if (reset) dwell = 0;
-  if (!auto || paused || !pages.length || ui.leaving) return;
-  const rate = rates[prefs.speed - 1];
-  const hold = Math.max(100, article.textContent.length * 8);
-  const ms = Math.max(0, hold - dwell) * 1000 / rate;
-  pageTimer = {start:now, rate, id:setTimeout(advance, ms)};
+  return lo;
 }
-function advance() {
-  pageTimer = null;
+
+// paragraph() 只生成文本和单层标记。把标记两端各占的一个码元算回原文偏移。
+// 只量目标段内的字符，按实际折行定位，避免按整段字数估算长段位置。
+function characterRect(p, offset) {
+  for (const child of p.childNodes) {
+    const marked = child.nodeType === 1;
+    const node = marked ? child.firstChild : child;
+    const length = node.length + (marked ? 2 : 0);
+    if (offset < length) {
+      const at = clamp(offset - Number(marked), 0, node.length - 1);
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect();
+    }
+    offset -= length;
+  }
+  return p.getBoundingClientRect();
+}
+function scrollAnchor() {
+  const top = viewport.getBoundingClientRect().top;
+  const para = Math.min(paragraphs.length - 1, firstMatching(paragraphs.length,
+    i => article.children[i].getBoundingClientRect().bottom > top));
+  const p = article.children[para];
+  const length = paragraphs[para].length;
+  const offset = p.getBoundingClientRect().top >= top ? 0 :
+    firstMatching(length, i => characterRect(p, i).bottom > top);
+  if (offset === length && para + 1 < paragraphs.length) return {para:para + 1, offset:0};
+  return {para, offset:Math.min(offset, Math.max(0, length - 1))};
+}
+function anchorTop({para, offset}) {
+  const p = article.children[para];
+  const first = article.children[0].getBoundingClientRect().top;
+  const top = p.getBoundingClientRect().top;
+  if (!offset) return top - first;
+  const height = parseFloat(getComputedStyle(p).lineHeight);
+  const rect = characterRect(p, offset);
+  const line = Math.floor(((rect.top + rect.bottom) / 2 - top) / height);
+  return top - first + Math.max(0, line) * height;
+}
+const scrollLimit = () => Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+const atEnd = () => scrollLimit() - viewport.scrollTop < 1;
+function saveScroll() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  remember();
+}
+function syncScroll(force = false) {
+  if (!auto) return;
+  const top = viewport.scrollTop;
+  if (!force && trackedTop === top) return;
+  const end = atEnd();
+  if (end) {
+    const para = paragraphs.length - 1;
+    prefs.anchor = {para, offset:Math.max(0, paragraphs[para].length - 1)};
+  } else if (top !== trackedTop) {
+    const next = scrollAnchor();
+    // 分页切开的首字可能在连续排版某行的中间。向下读时不倒退到它前面的字。
+    if (top < trackedTop || next.para !== prefs.anchor.para || next.offset > prefs.anchor.offset) {
+      prefs.anchor = next;
+    }
+  }
+  trackedTop = top;
+  const percent = end ? 100 : clamp(100 * top / scrollLimit(), 0, 100);
+  const label = Math.floor(percent) + '%';
+  if ($('counter').textContent !== label) $('counter').textContent = label;
+  $('progress').style.width = percent + '%';
+  $('track').setAttribute('aria-valuenow', Math.floor(percent));
+  $('prev').setAttribute('aria-disabled', String(top <= 0));
+  $('next').setAttribute('aria-disabled', String(end));
+  if (end) {
+    setPaused(true);
+    ui.toast('已读完 · 滚动已停止');
+  } else if (!saveTimer) {
+    saveTimer = setTimeout(saveScroll, 500);
+  }
+}
+function advance(time) {
   if (!auto || paused || ui.leaving) return;
-  if (pageNumber < pages.length) return turn(1, true);
-  setAuto(false);
-  ui.toast('已读完最后一页 · 滚动已关闭');
+  if (viewport.scrollTop !== trackedTop) return pauseForReading();
+  const dt = clamp(time - previousTime, 0, 250);
+  previousTime = time;
+  remainder += dt * rates[prefs.speed - 1] / 1000;
+  if (remainder >= 1) {
+    const pixels = Math.floor(remainder);
+    remainder -= pixels;
+    viewport.scrollTop += pixels;
+    syncScroll();
+  }
+  if (!paused) frameId = requestAnimationFrame(advance);
 }
 function setPaused(value) {
+  cancelAnimationFrame(frameId);
   paused = value;
   toggle('pause', paused, paused ? '继续' : '暂停');
   $('hint').textContent = !auto ? '轻点正文左右两侧或底部按钮翻页' :
-    paused ? '已暂停 · 轻点正文中间继续' : '自动翻页中 · 轻点正文中间暂停';
-  schedulePage();
+    paused ? '已暂停 · 轻点正文中间继续' : '滚动中 · 轻点正文中间暂停';
+  if (!auto) return;
+  saveScroll();
+  if (!paused) {
+    previousTime = performance.now();
+    frameId = requestAnimationFrame(advance);
+  }
+}
+function showScroll() {
+  pages = [];
+  article.replaceChildren(...paragraphs.map((text, i) => paragraph(text, i === 0)));
+  $('track').setAttribute('aria-valuemax', 100);
+  $('prevLabel').textContent = '上一屏';
+  $('nextLabel').textContent = '下一屏';
+  viewport.scrollTop = anchorTop(prefs.anchor);
+  trackedTop = viewport.scrollTop;
+  syncScroll(true);
+  if (!atEnd()) setPaused(paused);
 }
 function setAuto(value) {
+  if (auto) syncScroll();
+  cancelAnimationFrame(frameId);
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  remainder = 0;
   auto = value;
+  paused = false;
   toggle('auto', auto, '滚动：' + (auto ? '开' : '关'));
   $('rolling').hidden = !auto;
-  setPaused(false);
+  viewport.classList.toggle('scrolling', auto);
+  if (!auto) setPaused(false);
   reflow();
 }
 function pauseForReading() {
-  if (auto && !paused) {
+  if (!auto) return;
+  syncScroll();
+  if (!paused) {
     setPaused(true);
-    ui.toast('滚动已暂停，点「继续」恢复');
+    ui.toast('滚动已暂停 · 轻点正文中间继续');
   }
+}
+function togglePause() {
+  if (!auto) return;
+  if (!$('panel').hidden) setPanel(false);
+  syncScroll();
+  if (atEnd()) return ui.toast('已到末尾 · 请先向上滚动');
+  setPaused(!paused);
+  ui.toast(paused ? '已暂停滚动' : '已继续滚动');
+}
+function scrollScreen(direction) {
+  pauseForReading();
+  const target = clamp(viewport.scrollTop + direction * Math.round(viewport.clientHeight * .9), 0, scrollLimit());
+  if (target === viewport.scrollTop) return ui.toast(direction < 0 ? '已到开头' : '已到末尾');
+  viewport.scrollTop = target;
+  syncScroll();
+  saveScroll();
+  if (!atEnd()) ui.toast((direction < 0 ? '上一屏' : '下一屏') + ' · 已暂停');
 }
 $('auto').onclick = () => {
   setAuto(!auto);
-  ui.toast(auto ? '滚动：开 · 速度 ' + prefs.speed + ' 档' : '滚动：关');
+  if (!auto || !atEnd()) ui.toast(auto ? '滚动：开 · 速度 ' + prefs.speed + ' 档' : '滚动：关');
 };
-$('pause').onclick = () => {
-  setPaused(!paused);
-  ui.toast(paused ? '已暂停滚动' : '已继续滚动');
-};
+$('pause').onclick = togglePause;
+viewport.addEventListener('scroll', () => {
+  if (auto && !resizeTimer && trackedTop !== viewport.scrollTop) pauseForReading();
+}, { passive:true });
 viewport.addEventListener('wheel', pauseForReading, { passive:true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseForReading(); });
-window.addEventListener('pagehide', () => { if (auto) setPaused(true); });
+function pauseAndSave() {
+  if (!auto) return;
+  pauseForReading();
+  saveScroll();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAndSave(); });
+window.addEventListener('pagehide', pauseAndSave);
 
 function setPanel(open) {
   $('panel').hidden = $('shade').hidden = !open;
@@ -569,7 +680,7 @@ $('shade').onclick = () => {
   ui.toast('已收起设置');
 };
 $('back').onclick = () => {
-  if (auto) setPaused(true);
+  pauseAndSave();
   ui.navigate('./index.html', '正在回目录…', $('back'));
 };
 $('retry').onclick = () => ui.navigate(location.href, '正在重新加载…', $('retry'));
@@ -608,7 +719,7 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if (!pages.length) return;
+  if (!auto && !pages.length) return;
   const code = event.keyCode || event.which;
   const space = event.key === ' ' || event.code === 'Space' || event.key === 'Spacebar' || code === 32;
   const enter = event.key === 'Enter' || code === 13;
@@ -618,7 +729,9 @@ document.addEventListener('keydown', event => {
   if (space || enter || ['ArrowRight','ArrowDown','PageDown'].includes(event.key) || [34,39,40].includes(code)) direction = 1;
   if (!direction) return;
   event.preventDefault();
-  if (!event.repeat) turn(direction);
+  if (event.repeat) return;
+  if (space && auto) togglePause();
+  else turn(direction);
 });
 // 点击过按钮后仍可用空格翻页，键盘 Tab 聚焦的按钮保留原生空格操作。
 document.addEventListener('click', event => {
@@ -630,6 +743,12 @@ viewport.addEventListener('pointerdown', event => {
   touch = event.isPrimary && event.button === 0
     ? { x:event.clientX, y:event.clientY, time:event.timeStamp } : null;
 });
+viewport.addEventListener('pointermove', event => {
+  if (touch && Math.hypot(touch.x - event.clientX, touch.y - event.clientY) > 12) {
+    touch = null;
+    pauseForReading();
+  }
+});
 viewport.addEventListener('pointercancel', () => {
   touch = null;
   pauseForReading();
@@ -637,13 +756,13 @@ viewport.addEventListener('pointercancel', () => {
 viewport.addEventListener('pointerup', event => {
   const start = touch;
   touch = null;
-  if (!start || !event.isPrimary || !pages.length || window.getSelection()?.toString()) return;
-  if (event.timeStamp - start.time > 500 ||
-      Math.hypot(start.x - event.clientX, start.y - event.clientY) > 12) return;
+  if (!start || !event.isPrimary || (!auto && !pages.length) || window.getSelection()?.toString()) return;
+  if (Math.hypot(start.x - event.clientX, start.y - event.clientY) > 12) return pauseForReading();
+  if (event.timeStamp - start.time > 500) return;
   const fraction = event.clientX / viewport.clientWidth;
   if (fraction < .35) turn(-1);
   else if (fraction > .65) turn(1);
-  else if (auto) $('pause').click();
+  else if (auto) togglePause();
 });
 
 let resizeTimer;
@@ -657,7 +776,11 @@ function updateHeight() {
 function resized() {
   updateHeight();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(reflow, 120);
+  if (auto) cancelAnimationFrame(frameId);
+  resizeTimer = setTimeout(() => {
+    resizeTimer = null;
+    reflow();
+  }, 120);
 }
 window.addEventListener('resize', resized);
 window.addEventListener('orientationchange', resized);

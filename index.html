@@ -51,6 +51,7 @@ h1 { display:flex; align-items:center; gap:15px; font-size:clamp(32px,4vw,42px);
 h1 .icon { width:1.27em; height:1.27em; color:#f3d69e; stroke-width:1.4 }
 h1 span { color:#f8e3b9; font-size:.7em; letter-spacing:0; white-space:nowrap }
 #update { background:#164339; border-color:#83a59b; white-space:nowrap }
+.version { display:block; color:#c4dcd3; font-size:14px; text-align:center; margin-top:4px }
 #update.available { border-color:var(--gold); color:var(--gold) }
 .search {
   position:relative; gap:14px; margin:-36px 0 23px; padding:8px 10px 8px 22px; border-radius:18px;
@@ -185,10 +186,13 @@ input::-webkit-search-cancel-button { -webkit-appearance:none }
   </svg>
   <div class="wrap heading">
     <h1><svg class="icon" aria-hidden="true"><use href="#book"/></svg>讲章库 <span id="total"></span></h1>
-    <button id="update">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
-      <span id="updateLabel">检查更新</span>
-    </button>
+    <div>
+      <button id="update">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+        <span id="updateLabel">检查更新</span>
+      </button>
+      <small class="version">版本 v30</small>
+    </div>
   </div>
 </header>
 <main class="wrap">
