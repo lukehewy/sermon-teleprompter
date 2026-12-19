@@ -1,16 +1,19 @@
 'use strict';
 importScripts('./catalog.js');
 
-const CACHE = 'sermon-tp-v29';
-const CORE = ['index.html', 'reader.html', 'catalog.js'];
+const CACHE = 'sermon-tp-v30';
+const CORE = [
+  'index.html', 'reader.html', 'catalog.js', 'manifest.webmanifest',
+  'sermon-teleprompter.html', 'christmas2026.html'
+];
 // 由目录生成所有正文文件名。浏览器检查更新时也会检查 importScripts 的依赖。
 const FILES = [
   ...CORE, ...self.SERMON_CATALOG.map(item => item.id + '.js'),
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png'
+  'icon-192.png', 'icon-512.png'
 ];
 const base = self.registration.scope;
 const urls = new Set(FILES.map(file => new URL(file, base).href));
-const oldVersion = name => /^sermon-tp-v\d+$/.test(name) && name !== CACHE;
+const oldVersion = name => name.startsWith('sermon-tp-') && name !== CACHE;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -20,7 +23,7 @@ self.addEventListener('install', event => {
     await Promise.all(FILES.map(async file => {
       const key = new URL(file, base).href;
       try {
-        const response = await fetch(key, { cache: 'reload' });
+        const response = await fetch(key, { cache: 'no-cache' });
         if (!response.ok) throw new Error(file + ' ' + response.status);
         await cache.put(key, response);
       } catch (error) {
@@ -33,6 +36,7 @@ self.addEventListener('install', event => {
         console.warn('未能预缓存', file, error);
       }
     }));
+    await self.skipWaiting();
   })());
 });
 
