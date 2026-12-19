@@ -223,7 +223,7 @@ const integer = (n, fallback) => Number.isInteger(n) ? n : fallback;
 const prefs = {
   v: 3,
   anchor: { para:0, offset:0 },
-  font: clamp(integer(saved.font, 36), 24, 64),
+  font: clamp(integer(saved.font, 36), 20, 64),
   theme: saved.theme === 'light' ? 'light' : 'dark',
   speed: clamp(integer(saved.speed, 3), 1, 5),
   fit: saved.v !== 3 || saved.fit !== false
@@ -470,7 +470,7 @@ function reflow() {
 }
 function changeFont(delta) {
   const target = prefs.font + delta;
-  prefs.font = clamp(target, 24, 64);
+  prefs.font = clamp(target, 20, 64);
   prefs.fit = false;
   reflow();
   ui.toast('字号 ' + prefs.font + (target !== prefs.font ? ' · 已到限制' : ''));
