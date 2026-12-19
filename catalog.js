@@ -143,7 +143,7 @@ function setupControls() {
 
   const sw = location.protocol === 'file:' ? null : navigator.serviceWorker;
   const directory = Boolean(document.getElementById('list'));
-  const reloadKey = 'sermon-tp:directory-reload:v31';
+  const reloadKey = 'sermon-tp:directory-reload:v32';
   let controlled = Boolean(sw?.controller), newController = false, reloading = false;
   let registration, checking = false, applying = false;
   let resetTimer, applyTimer;
