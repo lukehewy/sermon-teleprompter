@@ -1,7 +1,7 @@
 'use strict';
 importScripts('./catalog.js');
 
-const CACHE = 'sermon-tp-v30';
+const CACHE = 'sermon-tp-v31';
 const CORE = [
   'index.html', 'reader.html', 'catalog.js', 'manifest.webmanifest',
   'sermon-teleprompter.html', 'christmas2026.html'
