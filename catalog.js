@@ -2,6 +2,10 @@
 // 日期未知时填空字符串。scripture 沿用目录提供的经文或主题标签。
 globalThis.SERMON_CATALOG = [
   {
+    id: 'hs-final', title: '如何让圣灵在我们里面更多地工作？', date: '2026-12-25', series: '认识圣灵系列',
+    pages: 72, scripture: '以弗所书5:18-21', keywords: ['圣灵充满', '彼此顺服', '完结篇']
+  },
+  {
     id: 'christmas2026', title: '等了一辈子的人', date: '2026-12-20', series: '圣诞主日',
     pages: 0, scripture: '路加福音2:25-38', keywords: ['西面', '亚拿']
   },
@@ -143,7 +147,7 @@ function setupControls() {
 
   const sw = location.protocol === 'file:' ? null : navigator.serviceWorker;
   const directory = Boolean(document.getElementById('list'));
-  const reloadKey = 'sermon-tp:directory-reload:v34';
+  const reloadKey = 'sermon-tp:directory-reload:v35';
   let controlled = Boolean(sw?.controller), newController = false, reloading = false;
   let registration, checking = false, applying = false;
   let resetTimer, applyTimer;
