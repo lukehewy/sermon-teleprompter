@@ -3,7 +3,7 @@
 globalThis.SERMON_CATALOG = [
   {
         id: 'hs-better', title: '如何让圣灵在我们里面更好地工作', date: '2026-12-26', series: '认识圣灵系列',
-        pages: 82, scripture: '约翰福音14:26 · 加拉太书5:25', keywords: ['圣灵', '完结篇', '定稿']
+        pages: 98, scripture: '约翰福音14:26 · 加拉太书5:25', keywords: ['圣灵', '完结篇', '定稿']
   },
   {
     id: 'hs-final', title: '如何让圣灵在我们里面更多地工作？', date: '2026-12-25', series: '认识圣灵系列',
@@ -151,7 +151,7 @@ function setupControls() {
 
   const sw = location.protocol === 'file:' ? null : navigator.serviceWorker;
   const directory = Boolean(document.getElementById('list'));
-  const reloadKey = 'sermon-tp:directory-reload:v36';
+  const reloadKey = 'sermon-tp:directory-reload:v37';
   let controlled = Boolean(sw?.controller), newController = false, reloading = false;
   let registration, checking = false, applying = false;
   let resetTimer, applyTimer;
